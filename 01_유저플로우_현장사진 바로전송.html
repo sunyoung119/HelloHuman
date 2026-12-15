@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>현장사진 바로전송(가칭) — 유저 플로우</title>
+<style>
+  @page { size: A4; margin: 14mm 13mm; }
+  :root { --navy:#1f3a68; --navy-t:#e9eef7; --line:#d5dbe5; --ink:#1d2330; --sub:#5a6476; --warn:#b4551e; }
+  * { box-sizing: border-box; }
+  body { font-family: "Pretendard","Malgun Gothic","Apple SD Gothic Neo",sans-serif; color: var(--ink);
+         font-size: 10.5pt; line-height: 1.6; max-width: 190mm; margin: 0 auto; padding: 8mm 0; }
+  header { border-bottom: 2px solid var(--navy); padding-bottom: 8px; margin-bottom: 14px; }
+  .eyebrow { color: var(--navy); font-weight: 700; font-size: 9.5pt; letter-spacing: .02em; }
+  h1 { font-size: 19pt; margin: 2px 0 4px; }
+  .lead { color: var(--sub); margin: 0; }
+  .meta { font-size: 9pt; color: var(--sub); margin-top: 6px; }
+  h2 { font-size: 13pt; color: var(--navy); margin: 22px 0 8px; padding-left: 8px; border-left: 4px solid var(--navy); }
+  h3 { font-size: 11pt; margin: 14px 0 6px; }
+  p, ul, ol { margin: 0 0 8px; }
+  ul, ol { padding-left: 20px; }
+  li { margin-bottom: 3px; }
+  .src { color: var(--sub); font-size: 8.5pt; white-space: nowrap; }
+  .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 8px 0; }
+  .card { border: 1px solid var(--line); border-top: 3px solid var(--navy); border-radius: 4px; padding: 8px 10px; background: #fff; }
+  .card b { display: block; color: var(--navy); margin-bottom: 2px; }
+  .card p { margin: 0; font-size: 9.5pt; }
+  table { width: 100%; border-collapse: collapse; font-size: 9.3pt; margin: 6px 0 10px; }
+  th { background: var(--navy-t); color: var(--navy); text-align: left; padding: 5px 6px; border-bottom: 1.5px solid var(--navy); }
+  td { padding: 5px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  td.no { font-weight: 700; color: var(--navy); width: 22px; }
+  .asis { display: flex; flex-wrap: wrap; gap: 4px 0; align-items: stretch; margin: 6px 0 8px; }
+  .asis .s { border: 1px solid var(--line); border-radius: 4px; padding: 5px 7px; font-size: 9pt; background: #fafbfc; width: 104px; }
+  .asis .s.hand { border-color: var(--warn); background: #fdf4ee; }
+  .asis .arr { align-self: center; color: var(--sub); padding: 0 3px; font-size: 9pt; }
+  .problem { border-left: 3px solid var(--warn); background: #fdf7f2; padding: 7px 10px; margin: 6px 0; }
+  .problem b { color: var(--warn); }
+  figure { margin: 8px 0 4px; }
+  figure svg { width: 100%; height: auto; display: block; }
+  figcaption { font-size: 8.8pt; color: var(--sub); margin-top: 4px; }
+  .tag { display: inline-block; font-size: 8pt; padding: 0 5px; border-radius: 3px; background: var(--navy-t); color: var(--navy); font-weight: 700; }
+  .tag.open { background: #fdf0e6; color: var(--warn); }
+  .keep { break-inside: avoid; }
+  tr { break-inside: avoid; }
+  h2, h3 { break-after: avoid; }
+  .pb { break-before: page; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="eyebrow">스쿼드1 · 유저 플로우</div>
+  <h1>현장사진 바로전송 <span style="font-size:11pt;color:var(--sub);font-weight:400">(가칭)</span></h1>
+  <p class="lead">119 신고자가 찍은 현장 사진을, 신고 위치 자치구의 지휘차 공용폰과 상황실로 곧바로 보내는 웹 서비스</p>
+  <div class="meta">근거: 2026-12-14 스쿼드1 회의 녹음 2개 중 첫 번째(09:29 시작, 32분). 표의 시각 표기 <span class="src">[19:03]</span> 은 그 녹음의 위치다.</div>
+</header>
+
+<h2>1. 왜 만드나</h2>
+<div class="cards">
+  <div class="card"><b>빨리</b><p>현장 사진은 출동대에 빨리 가야 쓸모가 있다. 늦게 도착하면 이미 필요 없는 시점이다. <span class="src">[19:47–19:52]</span></p></div>
+  <div class="card"><b>사람 손 없이</b><p>지금은 상황실 직원이 전화·문자로 사진을 받아 다시 전달한다. 그 사이 다른 일을 못 하고, 다른 사건이 터지면 사진이 아예 못 간다. <span class="src">[19:25–19:44]</span></p></div>
+  <div class="card"><b>양쪽 다 편하게</b><p>보내는 신고자와 받는 지휘차 모두 앱 설치나 번호 입력 없이 링크 하나로 끝나야 한다. <span class="src">[19:58–20:01]</span></p></div>
+</div>
+<p>신고 내용은 지금 음성으로만 들어와서 현장을 상상해서 판단한다 <span class="src">[08:42]</span>. 외부 화재는 구청 CCTV로 볼 수 있는 경우도 있지만, <b>실내 화재</b>나 <b>상황을 말로 설명하기 어려운 연로한 신고자</b>의 경우에는 사진이 특히 도움이 된다 <span class="src">[09:27–11:06]</span>.</p>
+
+<h2>2. 지금 방식 (AS-IS)</h2>
+<p>사진이 필요하면 <b>보고대</b> 직원이 처리한다. 관제대는 무전 때문에 손이 없다 <span class="src">[18:01–18:04]</span>.</p>
+<div class="asis keep">
+  <div class="s hand">① 신고자 목록에서 3·4번째 신고자를 골라 다시 전화</div><div class="arr">→</div>
+  <div class="s hand">② 현장에 있는지 묻고 사진 촬영을 부탁</div><div class="arr">→</div>
+  <div class="s hand">③ 받을 번호를 불러 주거나 문자로 보냄</div><div class="arr">→</div>
+  <div class="s">④ 신고자가 문자 앱에서 그 번호를 찾아 사진 첨부·전송</div><div class="arr">→</div>
+  <div class="s hand">⑤ 직원이 자기 폰으로 받음</div><div class="arr">→</div>
+  <div class="s hand">⑥ 출동 소방서 확인(예: 종로)</div><div class="arr">→</div>
+  <div class="s hand">⑦ 그 서 지휘차 폰 번호를 찾아 다시 문자로 전달</div>
+</div>
+<p class="src" style="white-space:normal">주황 테두리 = 상황실 직원 손이 가는 단계 <span>[18:07–19:25]</span></p>
+<div class="problem keep"><b>문제</b> — 보고대는 주요 사건 보고서 작성·유관기관 연락 같은 지원 업무로 바쁜데, 사진 한 장에 일곱 단계를 쓴다. 중간에 다른 사건이 터지면 사진이 현장에 못 가고, 끝나고 보내려 하면 이미 필요 없는 시점이 된다. <span class="src">[17:32–19:52]</span></div>
+
+<h2 class="pb">3. 바뀐 방식 (TO-BE) 유저 플로우</h2>
+<figure class="keep">
+<svg viewBox="0 0 1210 640" xmlns="http://www.w3.org/2000/svg" font-family="Pretendard, 'Malgun Gothic', sans-serif">
+  <defs>
+    <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#1f3a68"/>
+    </marker>
+    <marker id="arg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#8a93a3"/>
+    </marker>
+  </defs>
+
+  <!-- 레인 -->
+  <rect x="0" y="20"  width="1210" height="170" fill="#ffffff" stroke="#d5dbe5"/>
+  <rect x="0" y="190" width="1210" height="110" fill="#f6f7f9" stroke="#d5dbe5"/>
+  <rect x="0" y="300" width="1210" height="110" fill="#e9eef7" stroke="#d5dbe5"/>
+  <rect x="0" y="410" width="1210" height="110" fill="#ffffff" stroke="#d5dbe5"/>
+  <rect x="0" y="520" width="1210" height="110" fill="#f6f7f9" stroke="#d5dbe5"/>
+  <rect x="0" y="20" width="110" height="610" fill="#1f3a68"/>
+  <g fill="#ffffff" font-size="17" font-weight="700" text-anchor="middle">
+    <text x="55" y="111">신고자</text>
+    <text x="55" y="242" font-size="15">접수·보고대</text><text x="55" y="262" font-size="12.5" font-weight="400">(기존 체계)</text>
+    <text x="55" y="352">사진전송 웹</text><text x="55" y="372" font-size="12.5" font-weight="400">(새로 만듦)</text>
+    <text x="55" y="471">상황실</text>
+    <text x="55" y="572">지휘차</text><text x="55" y="592" font-size="12.5" font-weight="400">공용폰</text>
+  </g>
+
+  <g text-anchor="middle">
+  <!-- ① 신고 -->
+  <rect x="125" y="106" width="140" height="58" rx="8" fill="#fff" stroke="#1f3a68" stroke-width="1.8"/>
+  <text x="195" y="131" font-size="15" font-weight="700">① 119에 신고</text>
+  <text x="195" y="151" font-size="12.5" fill="#5a6476">전화 통화</text>
+
+  <!-- ② 위치추적 문자 + 링크 -->
+  <rect x="270" y="214" width="180" height="68" rx="8" fill="#fff" stroke="#1f3a68" stroke-width="1.8"/>
+  <text x="360" y="236" font-size="15" font-weight="700">② 위치추적 문자 발송</text>
+  <text x="360" y="255" font-size="12.5" fill="#5a6476">+ 사진 링크 (모든 신고자)</text>
+  <text x="360" y="272" font-size="12" fill="#5a6476">링크에 신고 위치 자치구</text>
+
+  <!-- ③ 통화 중 안내 (선택) -->
+  <rect x="466" y="214" width="178" height="68" rx="8" fill="#fff" stroke="#8a93a3" stroke-width="1.5" stroke-dasharray="5 4"/>
+  <text x="555" y="236" font-size="15" font-weight="700">③ 사진 안내 (선택)</text>
+  <text x="555" y="255" font-size="12.5" fill="#5a6476">접수자: 신고 통화 중</text>
+  <text x="555" y="272" font-size="12.5" fill="#5a6476">보고대: 다시 전화해서</text>
+
+  <!-- 판단: 링크를 누르나 -->
+  <polygon points="740,93 818,135 740,177 662,135" fill="#fff" stroke="#1f3a68" stroke-width="1.8"/>
+  <text x="740" y="131" font-size="14" font-weight="700">링크를</text>
+  <text x="740" y="148" font-size="14" font-weight="700">누르나?</text>
+
+  <!-- 아니오 종료 -->
+  <rect x="630" y="30" width="220" height="32" rx="16" fill="#f6f7f9" stroke="#8a93a3"/>
+  <text x="740" y="51" font-size="13" fill="#5a6476">음성 신고만 (지금과 같음) · 끝</text>
+
+  <!-- ④ 사진 찍기 화면 -->
+  <rect x="836" y="106" width="172" height="58" rx="8" fill="#fff" stroke="#1f3a68" stroke-width="1.8"/>
+  <text x="922" y="131" font-size="15" font-weight="700">④ 웹 화면 열림</text>
+  <text x="922" y="151" font-size="12.5" fill="#5a6476">앱 설치 없음 · [사진 찍기]</text>
+
+  <!-- ⑤ 촬영·전송 -->
+  <rect x="1024" y="106" width="152" height="58" rx="8" fill="#fff" stroke="#1f3a68" stroke-width="1.8"/>
+  <text x="1100" y="131" font-size="15" font-weight="700">⑤ 촬영 → [보내기]</text>
+  <text x="1100" y="151" font-size="12.5" fill="#5a6476">실패하면 다시 시도</text>
+
+  <!-- ⑥ 자치구 확인·동시 발송 -->
+  <rect x="1005" y="321" width="190" height="70" rx="8" fill="#fff" stroke="#1f3a68" stroke-width="2.4"/>
+  <text x="1100" y="344" font-size="15" font-weight="700">⑥ 자치구로 지휘차 찾기</text>
+  <text x="1100" y="363" font-size="12.5" fill="#5a6476">지휘차·상황실 두 곳에</text>
+  <text x="1100" y="380" font-size="12.5" fill="#5a6476">동시 발송 (직원 손 없음)</text>
+
+  <!-- ⑦ 상황실 확인 -->
+  <rect x="820" y="436" width="170" height="58" rx="8" fill="#fff" stroke="#1f3a68" stroke-width="1.8"/>
+  <text x="905" y="461" font-size="15" font-weight="700">⑦ 상황실 화면</text>
+  <text x="905" y="481" font-size="12.5" fill="#5a6476">사진 확인</text>
+
+  <!-- ⑧ 지휘차 확인 -->
+  <rect x="820" y="546" width="170" height="58" rx="8" fill="#fff" stroke="#1f3a68" stroke-width="1.8"/>
+  <text x="905" y="571" font-size="15" font-weight="700">⑧ 알림 → 링크 열기</text>
+  <text x="905" y="591" font-size="12.5" fill="#5a6476">웹앱에서 사진 보기</text>
+
+  <!-- ⑨ 자동 삭제 -->
+  <rect x="1020" y="546" width="170" height="58" rx="8" fill="#fff" stroke="#b4551e" stroke-width="1.5" stroke-dasharray="5 4"/>
+  <text x="1105" y="571" font-size="15" font-weight="700">⑨ 자동 삭제</text>
+  <text x="1105" y="591" font-size="12.5" fill="#5a6476">몇 시간 뒤 (시간 미정)</text>
+  </g>
+
+  <!-- 화살표 -->
+  <g fill="none" stroke="#1f3a68" stroke-width="1.8">
+    <path d="M195,164 V248 H268" marker-end="url(#ar)"/>                 <!-- ①→② -->
+    <path d="M360,214 V135 H660" marker-end="url(#ar)"/>                 <!-- ②→판단 -->
+    <path d="M818,135 H834" marker-end="url(#ar)"/>                      <!-- 예 → ④ -->
+    <path d="M1008,135 H1022" marker-end="url(#ar)"/>                    <!-- ④→⑤ -->
+    <path d="M1100,164 V319" marker-end="url(#ar)"/>                     <!-- ⑤→⑥ -->
+    <path d="M1005,356 H790 V465 H818" marker-end="url(#ar)"/>           <!-- ⑥→⑦ -->
+    <path d="M790,465 V575 H818" marker-end="url(#ar)"/>                 <!-- ⑥→⑧ -->
+    <path d="M990,575 H1018" marker-end="url(#ar)"/>                     <!-- ⑧→⑨ -->
+  </g>
+  <g fill="none" stroke="#8a93a3" stroke-width="1.5">
+    <path d="M740,93 V64" marker-end="url(#arg)"/>                       <!-- 아니오 -->
+    <path d="M644,248 H740 V179" stroke-dasharray="4 4" marker-end="url(#arg)"/>  <!-- ③ 안내 -->
+  </g>
+  <g font-size="13" font-weight="700">
+    <text x="820" y="126" fill="#1f3a68">예</text>
+    <text x="748" y="83" fill="#5a6476">아니오</text>
+  </g>
+  <circle cx="790" cy="465" r="4" fill="#1f3a68"/>
+</svg>
+<figcaption>실선 = 정해진 흐름 · 점선 회색 = 선택 사항 · 점선 주황 = 회의에서 언급됐지만 세부 미정. 가운데 파란 레인(사진전송 웹)이 새로 만들 부분이다.</figcaption>
+</figure>
+
+<h3>단계별 정리</h3>
+<table>
+  <thead><tr><th></th><th style="width:15%">누가</th><th style="width:30%">하는 일</th><th>시스템이 하는 일 · 예외</th><th style="width:11%">근거</th></tr></thead>
+  <tbody>
+    <tr><td class="no">①</td><td>신고자</td><td>119에 전화로 신고한다</td><td>접수자가 받고, 접수 프로그램에 신고자 위치가 뜬다</td><td class="src">[05:13–05:26]</td></tr>
+    <tr><td class="no">②</td><td>119 접수 시스템<br>(기존 체계)</td><td>—</td><td>지금도 자동으로 나가는 <b>위치추적 문자</b>에 사진 업로드 링크를 함께 넣는다. <b>모든 신고자</b>에게 나간다. 링크에는 신고 접수 때 잡힌 위치의 <b>자치구</b>가 담긴다</td><td class="src">[03:39–03:54]<br>회의 후 결정</td></tr>
+    <tr><td class="no">③</td><td>접수자 또는 보고대<br><span class="tag open">선택</span></td><td>"문자 링크를 누르면 사진을 찍어 보내실 수 있다, 보내 주실 수 있냐"고 안내한다. 접수자는 신고 통화 중에, 보고대는 신고자에게 다시 전화해서 한다</td><td>첫 신고자는 경황이 없어 어렵다. 큰 사고면 2·3차 신고가 이어지므로 그중 말이 통하는 신고자가 대상이다</td><td class="src">[07:19–08:04]</td></tr>
+    <tr><td class="no">④</td><td>신고자</td><td>문자 속 링크를 누른다</td><td>앱 설치 없이 웹 화면이 열리고 [사진 찍기] 버튼이 있다.<br><b>안 누르면</b> 지금처럼 음성 신고로 끝난다</td><td class="src">[03:41]</td></tr>
+    <tr><td class="no">⑤</td><td>신고자</td><td>사진을 찍고 [보내기]를 누른다</td><td>사진이 올라간다. 실패하면 다시 시도한다</td><td class="src">[03:41–03:54]</td></tr>
+    <tr><td class="no">⑥</td><td>사진전송 웹<br>(새로 만듦)</td><td>—</td><td>링크에 담긴 자치구로 그 구의 지휘차 공용폰을 찾아 <b>지휘차와 상황실 두 곳에 동시에</b> 보낸다. 직원 손을 거치지 않는다</td><td class="src">회의 후 결정</td></tr>
+    <tr><td class="no">⑦</td><td>상황실</td><td>상황실 화면에서 사진을 확인한다</td><td>—</td><td class="src">회의 후 결정</td></tr>
+    <tr><td class="no">⑧</td><td>지휘차 공용폰 소지자</td><td>알림을 받고 링크를 열어 사진을 본다</td><td>출동대 전체가 아니라 현장을 지휘하는 <b>지휘차의 공용폰 한 대</b>에만 가면 된다. 공용폰은 이미 있으므로 웹앱으로 바로 연다</td><td class="src">[04:08–04:53]</td></tr>
+    <tr><td class="no">⑨</td><td>시스템</td><td>—</td><td>보안을 위해 받은 폰에서 몇 시간 뒤 자동 삭제한다</td><td class="src">[20:50–21:01]</td></tr>
+  </tbody>
+</table>
+
+<h3>사용자가 보는 화면</h3>
+<table class="keep">
+  <thead><tr><th style="width:24%">화면</th><th style="width:18%">누가</th><th>있어야 할 것</th></tr></thead>
+  <tbody>
+    <tr><td>A. 사진 올리기</td><td>신고자</td><td>[사진 찍기] 버튼 하나, [보내기], 전송 완료 표시. 단계는 최소로 (경황없는 사람이 쓴다)</td></tr>
+    <tr><td>B. 사진 보기 (지휘차)</td><td>지휘차 공용폰 소지자</td><td>알림 링크로 바로 열림, 받은 사진, 받은 시각</td></tr>
+    <tr><td>C. 사진 보기 (상황실)</td><td>상황실 직원</td><td>들어온 사진, 받은 시각, 어느 자치구 지휘차로 갔는지</td></tr>
+  </tbody>
+</table>
+
+<h3>만들지 않는 것</h3>
+<ul>
+  <li>대시보드 같은 부가 화면 — "그냥 받아서 전달만 하면 된다" <span class="src">[20:38–20:44]</span></li>
+  <li>화상통화 — CPR 지도 같은 응급 상황은 이미 화상통화로 하고 있어 이 서비스와 별개다 <span class="src">[10:26–10:37]</span></li>
+</ul>
+
+<h2>4. 아직 정하지 않은 것</h2>
+<table>
+  <thead><tr><th></th><th style="width:30%">항목</th><th>내용</th></tr></thead>
+  <tbody>
+    <tr><td class="no">1</td><td>기존 문자에 링크 넣기</td><td>②는 폐쇄망 안 접수 시스템이 보내는 위치추적 문자를 바꿔야 한다. 회의에서는 "폐쇄망에 붙이지 말고 일단 따로 웹으로" 가자고 했다 <span class="src">[20:24–20:31]</span>. 프로토타입에서 이 부분을 무엇으로 대신할지 정해야 한다</td></tr>
+    <tr><td class="no">2</td><td>자치구 ↔ 지휘차 공용폰 목록</td><td>구마다 어느 지휘차 공용폰으로 보낼지 목록을 누가 만들고, 바뀌면 누가 고치나</td></tr>
+    <tr><td class="no">3</td><td>구와 출동 소방서가 다를 때</td><td>구 경계 사고나 다른 서가 출동한 경우처럼, 신고 위치의 구 지휘차가 실제 출동한 지휘차가 아닐 수 있다</td></tr>
+    <tr><td class="no">4</td><td>지휘차 알림 방식</td><td>문자로 링크를 보내나, 웹 푸시 알림으로 하나</td></tr>
+    <tr><td class="no">5</td><td>자동 삭제 범위</td><td>몇 시간 뒤 지울지. 폰에서만 지우나, 서버에서도 지우나</td></tr>
+    <tr><td class="no">6</td><td>한 사고의 여러 신고자</td><td>큰 사고는 동보(같은 사고에 대한 2·3차 신고)가 계속 들어온다 <span class="src">[07:34]</span>. 모두에게 링크가 가므로 같은 사고 사진을 한 건으로 묶어 보여 줄지</td></tr>
+    <tr><td class="no">7</td><td>링크 유효 시간 · 사진 장수</td><td>링크를 언제까지 열 수 있게 할지, 여러 장·동영상도 받을지</td></tr>
+    <tr><td class="no">8</td><td>무관한 사진 거르기</td><td>지휘차로 바로 가므로 장난이나 관계없는 사진도 그대로 간다. 걸러야 하는지</td></tr>
+    <tr><td class="no">9</td><td>신고자 안내 문구</td><td>사진 촬영·전송 동의, 개인정보 고지, 안전 안내("너무 가까이 가지 마세요"처럼 지금 전화로 하는 말 <span class="src">[18:33–18:42]</span>)를 화면에 넣을지</td></tr>
+  </tbody>
+</table>
+
+<section class="keep">
+<h2>5. 용어</h2>
+<table>
+  <tbody>
+    <tr><td style="width:22%"><b>지휘차 · 공용폰</b></td><td>출동대 전체를 지휘하는 차량. 그 차에 탄 지휘자가 가진 업무용 공용 휴대폰이 사진을 받는 곳이다</td></tr>
+    <tr><td><b>상황실</b></td><td>119 신고를 받아 출동 지령을 내리는 곳. 접수 외에 관제대·보고대 같은 업무 자리가 있다</td></tr>
+    <tr><td><b>관제대 · 보고대</b></td><td>관제대는 출동 차량을 관제하고 무전을 한다. 보고대는 주요 사건 보고서 작성과 유관기관 연락 같은 지원 업무를 하며, 지금은 사진 전달도 맡는다</td></tr>
+    <tr><td><b>위치추적 문자</b></td><td>119에 신고하면 "긴급구조를 위해 위치를 조회했다"는 문자가 자동으로 온다. 접수 화면에 신고자 위치를 띄우기 위한 것이다</td></tr>
+    <tr><td><b>출동 지령</b></td><td>접수자가 사고 유형에 맞춰 편성된 차량을 확인하고 누르는 버튼. 누르면 소방서 방송·지령지·네이버웍스 문자(위치·내용·신고 녹음)가 나간다 <span class="src">[06:07–07:07]</span></td></tr>
+    <tr><td><b>동보</b></td><td>같은 사고에 대해 여러 사람이 잇따라 하는 신고</td></tr>
+  </tbody>
+</table>
+</section>
+
+</body>
+</html>

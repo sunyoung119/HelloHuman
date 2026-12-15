@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>현장사진 바로전송(가칭) — 최소 시스템 구성 및 화면 예시</title>
+<style>
+  @page { size: A4; margin: 13mm 12mm; }
+  :root {
+    --navy:#1f3a68;
+    --navy-t:#e9eef7;
+    --line:#d5dbe5;
+    --ink:#1d2330;
+    --sub:#5a6476;
+    --warn:#b4551e;
+    --warn-t:#fdf4ee;
+    --ok:#1e6b52;
+    --ok-t:#eaf5f0;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: "Pretendard","Malgun Gothic","Apple SD Gothic Neo",sans-serif;
+    color: var(--ink);
+    font-size: 10pt;
+    line-height: 1.56;
+    max-width: 192mm;
+    margin: 0 auto;
+    padding: 8mm 0;
+  }
+  header { border-bottom: 2px solid var(--navy); padding-bottom: 8px; margin-bottom: 13px; }
+  .eyebrow { color: var(--navy); font-weight: 700; font-size: 9.5pt; letter-spacing: .02em; }
+  h1 { font-size: 18.5pt; margin: 2px 0 4px; }
+  .lead { color: var(--sub); margin: 0; font-size: 10.1pt; }
+  .meta { font-size: 8.8pt; color: var(--sub); margin-top: 6px; }
+  h2 { font-size: 12.6pt; color: var(--navy); margin: 17px 0 7px; padding-left: 8px; border-left: 4px solid var(--navy); }
+  h3 { font-size: 10.6pt; margin: 12px 0 5px; color: var(--ink); }
+  p, ul, ol { margin: 0 0 8px; }
+  ul, ol { padding-left: 19px; }
+  li { margin-bottom: 3px; }
+  .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 8px 0 10px; }
+  .card { border: 1px solid var(--line); border-top: 3px solid var(--navy); border-radius: 4px; padding: 8px 10px; background: #fff; }
+  .card.warn { border-top-color: var(--warn); }
+  .card b { display: block; color: var(--navy); margin-bottom: 3px; font-size: 9.7pt; }
+  .card.warn b { color: var(--warn); }
+  .card p { margin: 0; font-size: 9pt; }
+  table { width: 100%; border-collapse: collapse; font-size: 8.95pt; margin: 6px 0 10px; }
+  th { background: var(--navy-t); color: var(--navy); text-align: left; padding: 5px 6px; border-bottom: 1.5px solid var(--navy); }
+  td { padding: 5px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  td.no { font-weight: 700; color: var(--navy); width: 24px; }
+  .callout { border-left: 3px solid var(--navy); background: #f6f8fc; padding: 7px 10px; margin: 8px 0; font-size: 9.1pt; }
+  .callout b { color: var(--navy); }
+  figure { margin: 8px 0 6px; }
+  figure svg { width: 100%; height: auto; display: block; }
+  figcaption { font-size: 8.5pt; color: var(--sub); margin-top: 4px; }
+  .keep { break-inside: avoid; }
+  tr { break-inside: avoid; }
+  h2, h3 { break-after: avoid; }
+  .pb { break-before: page; }
+  code { font-family: "SFMono-Regular",Consolas,Menlo,monospace; font-size: 8.5pt; background: #f1f4f9; padding: 1px 4px; border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="eyebrow">스쿼드1 · 최소 시스템 구성 및 화면 예시 (오후 회의 반영본)</div>
+  <h1>현장사진 바로전송 <span style="font-size:11pt;color:var(--sub);font-weight:400">(가칭) — 시스템 다이어그램</span></h1>
+  <p class="lead">서버는 DB 없이 "링크 생성 · AI 재난 한 줄 요약(30초 영상 컷) · 자치구 1:1 동시 전달 · 24시간 삭제"만 맡고, 지휘차는 웹 푸시 팝업으로 즉시 확인하는 최소 구조</p>
+  <div class="meta">기준 문서: <code>01_userflow.html</code> 및 <code>261214_오후_회의록.md</code> (2026-12-14 스쿼드1 오전·오후 회의 확정안)</div>
+</header>
+
+<h2>1. 오후 회의 확정 — 최소 서버 3대 설계 원칙</h2>
+<div class="cards keep">
+  <div class="card">
+    <b>① DB·스키마 없는 최소 중간 서버</b>
+    <p>어느 기관에든 붙이기 쉽도록 무거운 DB와 타 서 재전송은 모두 뺀다. <b>자치구 1:1 설정표</b>와 <b>24시간 임시 파일함</b>만 두고, 긴 영상은 <b>앞 30초만 자동 잘라</b> 가볍게 받는다.</p>
+  </div>
+  <div class="card">
+    <b>② AI 재난 요약 + 웹 푸시 동시 전달</b>
+    <p>무관한 사진을 거르고 <b>2차 사고 징후·부상자 수</b>를 AI가 한 줄 요약해 사진과 함께 <b>지휘차(웹 푸시 팝업)</b>와 <b>상황실 화면</b> 두 곳에 동시에 쏜다. 실운영 확장은 <b>'모두의 AI' MCP</b>로 연결한다.</p>
+  </div>
+  <div class="card warn">
+    <b>③ 공용폰 미저장 · 세션 유지 · 24h 삭제</b>
+    <p>신고자 업로드는 무인증으로 열고, 열람 화면은 <b>한 번 로그인하면 브라우저에 계속 유지되는 계정</b>(및 상황실 IP 제한)으로 보호한다. 파일은 폰에 안 남기고 <b>24시간 뒤 서버에서 완전 삭제</b>한다.</p>
+  </div>
+</div>
+
+<h2>2. 최소 시스템 다이어그램 (System Diagram)</h2>
+<figure class="keep">
+<svg viewBox="0 0 1160 465" xmlns="http://www.w3.org/2000/svg" font-family="Pretendard, 'Malgun Gothic', sans-serif">
+  <defs>
+    <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#1f3a68"/>
+    </marker>
+    <marker id="arw" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#b4551e"/>
+    </marker>
+  </defs>
+
+  <!-- 좌측 영역 -->
+  <!-- L0: (추후 확장) 폐쇄망 문자 & 모두의 AI MCP -->
+  <rect x="16" y="18" width="248" height="72" rx="7" fill="#ffffff" stroke="#b4551e" stroke-width="1.5" stroke-dasharray="5 4"/>
+  <text x="140" y="41" font-size="12.6" font-weight="700" fill="#b4551e" text-anchor="middle">(추후 연동) 119 문자 · '모두의 AI'</text>
+  <text x="140" y="60" font-size="10.8" fill="#5a6476" text-anchor="middle">폐쇄망 위치문자 연동 / 공공 에이전트 하위</text>
+  <text x="140" y="76" font-size="10.8" fill="#5a6476" text-anchor="middle">현장사진 MCP 모듈로 확장 (지금은 분리)</text>
+
+  <!-- L1: 상황실 웹 화면 -->
+  <rect x="16" y="104" width="248" height="150" rx="7" fill="#ffffff" stroke="#1f3a68" stroke-width="1.8"/>
+  <text x="140" y="127" font-size="13.8" font-weight="700" fill="#1f3a68" text-anchor="middle">상황실 웹 화면 (화면 C)</text>
+  <rect x="28" y="136" width="224" height="40" rx="4" fill="#eaf5f0" stroke="#1e6b52"/>
+  <text x="140" y="153" font-size="11.2" font-weight="700" fill="#1e6b52" text-anchor="middle">[발송 칸] 번호 + 자치구 → 촬영 링크 문자</text>
+  <text x="140" y="169" font-size="10.2" fill="#1e6b52" text-anchor="middle">(프로토타입에서 폐쇄망 위치문자 대신 사용)</text>
+  <rect x="28" y="184" width="224" height="58" rx="4" fill="#f6f8fc" stroke="#d5dbe5"/>
+  <text x="140" y="203" font-size="11.3" font-weight="700" fill="#1d2330" text-anchor="middle">[수신 칸] 사진·영상 + AI 요약 동시 표시</text>
+  <text x="140" y="220" font-size="10.4" fill="#5a6476" text-anchor="middle">특정 IP 허용 · 브라우저 로그인 세션 유지</text>
+  <text x="140" y="235" font-size="10.4" fill="#5a6476" text-anchor="middle">(수신 시각 · 전달 자치구 확인)</text>
+
+  <!-- L2: 신고자 휴대폰 -->
+  <rect x="16" y="270" width="248" height="176" rx="7" fill="#ffffff" stroke="#1f3a68" stroke-width="1.8"/>
+  <text x="140" y="295" font-size="13.8" font-weight="700" fill="#1f3a68" text-anchor="middle">신고자 휴대폰 (화면 A · 무인증)</text>
+  <text x="30" y="318" font-size="11.4" fill="#1d2330">• 문자 속 링크 터치 (앱·로그인 없음)</text>
+  <text x="30" y="338" font-size="11.4" fill="#1d2330">• 안전 안내: "가까이 가지 마세요"</text>
+  <text x="30" y="358" font-size="11.4" fill="#1d2330">• 카메라 바로 촬영 + 앨범 선택 둘 다 지원</text>
+  <text x="30" y="378" font-size="11.4" fill="#1e6b52" font-weight="700">• 사진(브라우저 압축) + 30초 이내 동영상</text>
+  <text x="30" y="398" font-size="10.8" fill="#5a6476">• [119로 바로 보내기] 한 번으로 끝</text>
+  <text x="30" y="418" font-size="10.6" fill="#5a6476">• 접수 통화 종료 전·보고대 유선 안내 병행</text>
+
+  <!-- 중앙 영역: 최소 중간 웹서버 1대 -->
+  <rect x="334" y="14" width="492" height="438" rx="9" fill="#e9eef7" stroke="#1f3a68" stroke-width="1.8"/>
+  <text x="580" y="40" font-size="14.8" font-weight="700" fill="#1f3a68" text-anchor="middle">사진전송 중간 웹서버 (무거운 DB · 스키마 없음)</text>
+
+  <!-- S1 링크 생성 -->
+  <rect x="354" y="52" width="452" height="64" rx="6" fill="#ffffff" stroke="#1f3a68" stroke-width="1.6"/>
+  <text x="370" y="74" font-size="13.2" font-weight="700" fill="#1f3a68">① 촬영 링크 만들기</text>
+  <text x="370" y="93" font-size="11.2" fill="#1d2330">자치구 코드가 담긴 업로드 링크를 생성해 문자 발송 어댑터로 넘긴다.</text>
+  <text x="370" y="109" font-size="10.6" fill="#5a6476">(신고자 전화번호는 발송 직후 폐기 · 별도 DB 적재 안 함)</text>
+
+  <!-- S3 자치구 1:1 동시 전달 (상단 배치로 배선 교차 0건) -->
+  <rect x="354" y="130" width="452" height="78" rx="6" fill="#ffffff" stroke="#1f3a68" stroke-width="2.3"/>
+  <text x="370" y="153" font-size="13.4" font-weight="700" fill="#1f3a68">③ 자치구 1:1 동시 전달 (지휘차 웹 푸시 + 상황실 화면)</text>
+  <text x="370" y="173" font-size="11.2" fill="#1d2330">자치구 1:1 매핑으로 해당 구 지휘차 공용폰에 웹 푸시(팝업)를 띄우고,</text>
+  <text x="370" y="190" font-size="11.2" fill="#1d2330">상황실 화면에도 사진·영상과 AI 한 줄 요약을 직원 손 없이 동시에 띄운다.</text>
+
+  <!-- S2 업로드 수신 · AI 요약 · 30초 컷 -->
+  <rect x="354" y="224" width="452" height="78" rx="6" fill="#ffffff" stroke="#1e6b52" stroke-width="1.8"/>
+  <text x="370" y="247" font-size="13.4" font-weight="700" fill="#1e6b52">② 업로드 수신 · 영상 30초 자동 컷 · AI 재난 요약</text>
+  <text x="370" y="267" font-size="11.2" fill="#1d2330">긴 영상은 앞 30초만 잘라 가볍게 받고, 재난 특화 AI로 무관 사진을 거른 뒤</text>
+  <text x="370" y="284" font-size="11.2" fill="#1d2330">2차 사고 징후·실제 부상자 수 등 핵심 해석을 뽑아 ③으로 넘긴다.</text>
+
+  <!-- S4 24시간 비우기 -->
+  <rect x="354" y="316" width="452" height="50" rx="6" fill="#ffffff" stroke="#b4551e" stroke-width="1.6" stroke-dasharray="5 4"/>
+  <text x="370" y="338" font-size="13" font-weight="700" fill="#b4551e">④ 24시간(하루) 뒤 자동 비우기</text>
+  <text x="370" y="356" font-size="11" fill="#1d2330">보관 24시간이 지나면 임시 파일함의 사진·영상과 열람 링크를 완전히 삭제한다.</text>
+
+  <!-- 서버 내부 최소 설정/파일함 2개 -->
+  <rect x="354" y="378" width="218" height="62" rx="6" fill="#fafbfd" stroke="#1f3a68" stroke-width="1.4"/>
+  <text x="463" y="400" font-size="12.2" font-weight="700" fill="#1f3a68" text-anchor="middle">자치구 1:1 매핑 · 열람 계정</text>
+  <text x="463" y="418" font-size="10.6" fill="#5a6476" text-anchor="middle">25개 구 웹 푸시 대상 · 세션 유지 로그인</text>
+  <text x="463" y="432" font-size="10.2" fill="#5a6476" text-anchor="middle">(타 서 재전송 · 1:1 외 예외 제외)</text>
+
+  <rect x="588" y="378" width="218" height="62" rx="6" fill="#fdf4ee" stroke="#b4551e" stroke-width="1.4"/>
+  <text x="697" y="400" font-size="12.2" font-weight="700" fill="#b4551e" text-anchor="middle">임시 파일함 (24시간 보관)</text>
+  <text x="697" y="418" font-size="10.6" fill="#1d2330" text-anchor="middle">사진 · 30초 컷 영상 하루 임시 저장</text>
+  <text x="697" y="432" font-size="10.2" fill="#b4551e" text-anchor="middle">동보 용량 상한 도달 시 후속 컷오프</text>
+
+  <!-- 우측 영역 -->
+  <!-- R1: 문자 발송 어댑터 -->
+  <rect x="896" y="46" width="248" height="78" rx="7" fill="#ffffff" stroke="#1f3a68" stroke-width="1.6"/>
+  <text x="1020" y="70" font-size="13.4" font-weight="700" fill="#1f3a68" text-anchor="middle">문자 발송 어댑터 (교체형)</text>
+  <text x="1020" y="89" font-size="10.8" fill="#5a6476" text-anchor="middle">기관 계약 통신사(SK·KT)·알림톡 분리</text>
+  <text x="1020" y="107" font-size="11" fill="#1d2330" text-anchor="middle">→ 신고자에게 촬영 링크 문자 발송</text>
+
+  <!-- R2: 지휘차 공용폰 -->
+  <rect x="896" y="136" width="248" height="190" rx="7" fill="#ffffff" stroke="#1f3a68" stroke-width="1.8"/>
+  <text x="1020" y="161" font-size="13.8" font-weight="700" fill="#1f3a68" text-anchor="middle">지휘차 공용폰 (화면 B)</text>
+  <text x="910" y="184" font-size="11.3" fill="#1e6b52" font-weight="700">• 웹 푸시 알림(팝업)으로 즉시 인지</text>
+  <text x="910" y="203" font-size="10.8" fill="#5a6476">  (공용폰 사전 푸시 허용 설정)</text>
+  <text x="910" y="223" font-size="11.3" fill="#1d2330">• 브라우저 로그인 세션 상시 유지</text>
+  <text x="910" y="243" font-size="11.3" fill="#1d2330">• 사진·30초 영상 + AI 요약 한눈에 확인</text>
+  <text x="910" y="263" font-size="11.3" fill="#1d2330">• 웹 화면 열람 전용 (폰 로컬 미저장)</text>
+  <text x="910" y="285" font-size="10.6" fill="#b4551e">• 24시간 뒤 서버 삭제 시 열람 종료</text>
+
+  <!-- R3: AI 요약 모듈 / 모두의 AI -->
+  <rect x="896" y="340" width="248" height="106" rx="7" fill="#ffffff" stroke="#1e6b52" stroke-width="1.6" stroke-dasharray="5 4"/>
+  <text x="1020" y="364" font-size="13.2" font-weight="700" fill="#1e6b52" text-anchor="middle">AI 재난 요약 (MCP 확장)</text>
+  <text x="910" y="385" font-size="10.9" fill="#1d2330">• 재난 사진 특화 지침(프롬프트) 적용</text>
+  <text x="910" y="403" font-size="10.9" fill="#1d2330">• 실운영: 정부 '모두의 AI' 내 공공</text>
+  <text x="910" y="420" font-size="10.9" fill="#1d2330">  서브에이전트 하위 MCP로 연결</text>
+  <text x="910" y="436" font-size="10.2" fill="#b4551e">  (해외·외부 상용 LLM 실운영 제외)</text>
+
+  <!-- 화살표 배선 (교차 0건) -->
+  <g fill="none" stroke="#1f3a68" stroke-width="1.8">
+    <!-- 상황실 발송 칸 -> ① 링크 만들기 -->
+    <path d="M264,156 H298 V92 H352" marker-end="url(#ar)"/>
+    <!-- ③ 동시 전달 -> 상황실 수신 칸 -->
+    <path d="M354,198 H266" marker-end="url(#ar)"/>
+    <!-- 신고자 업로드 -> ② 업로드 수신·AI요약·30초컷 -->
+    <path d="M264,282 H352" marker-end="url(#ar)"/>
+    <!-- 서버 내부 ② -> ③ 전달 -->
+    <path d="M580,224 V210" marker-end="url(#ar)"/>
+    <!-- ① 링크 만들기 -> 문자 발송 어댑터 -->
+    <path d="M806,84 H894" marker-end="url(#ar)"/>
+    <!-- ③ 동시 전달 -> 지휘차 공용폰 (웹 푸시 + 열람) -->
+    <path d="M806,172 H894" marker-end="url(#ar)"/>
+  </g>
+
+  <!-- AI 호출 및 추후 확장·자동 삭제 점선 -->
+  <g fill="none" stroke="#1e6b52" stroke-width="1.6" stroke-dasharray="4 3">
+    <!-- ② <-> AI 재난 요약 모듈 -->
+    <path d="M806,276 H860 V388 H894" marker-end="url(#ar)"/>
+  </g>
+  <g fill="none" stroke="#b4551e" stroke-width="1.6" stroke-dasharray="5 4">
+    <!-- (추후) 119 문자 / 모두의 AI -> ① -->
+    <path d="M264,66 H352" marker-end="url(#arw)"/>
+    <!-- ④ 24시간 비우기 -> 임시 파일함 -->
+    <path d="M697,366 V376" marker-end="url(#arw)"/>
+  </g>
+</svg>
+<figcaption>실선 남색 = 프로토타입 핵심 흐름(① 촬영 링크 문자 → ② 30초 컷·AI 요약 → ③ 지휘차 웹 푸시 팝업 &amp; 상황실 화면 동시 전달) · 점선 = ④ 24시간 자동 삭제 및 향후 '모두의 AI' MCP·폐쇄망 연동 확장.</figcaption>
+</figure>
+
+<table class="keep">
+  <thead>
+    <tr>
+      <th style="width:22%">구성 요소</th>
+      <th style="width:45%">남긴 최소 역할 (오후 회의 확정)</th>
+      <th>과감히 쳐낸 것 (제외 확정)</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><b>중간 웹서버 1대</b><br>&amp; <b>24h 임시 파일함</b></td>
+      <td>• 업로드 링크 생성 · 동영상 <b>앞 30초 자동 잘라내기</b><br>• <b>AI 재난 한 줄 요약</b>(무관 사진 필터·부상자·2차 사고 징후)<br>• 자치구 1:1 조회 → <b>지휘차 웹 푸시 + 상황실 화면</b> 동시 전달<br>• <b>24시간(하루)</b> 보관 후 파일·링크 자동 삭제 및 용량 상한 컷오프</td>
+      <td>• 무거운 데이터베이스(DB)·복잡한 스키마<br>• 타 소방서 재전송·구 경계 예외 처리<br>• 해외 상용 LLM(클로드 등) 실운영 직접 연결<br>• 별도 통계·관제 대시보드</td>
+    </tr>
+    <tr>
+      <td><b>지휘차 · 상황실 웹</b><br>(화면 B · C)</td>
+      <td>• 지휘차 공용폰: 사전 알림 허용 + <b>웹 푸시 팝업</b> 즉시 열람<br>• 열람 보안: <b>브라우저 세션 유지 로그인</b>(단일 계정) + 상황실 IP 허용<br>• 공용폰 로컬 파일 미저장(웹 화면으로만 열람)</td>
+      <td>• 전용 네이티브 앱 개발·설치<br>• 출동 중 매번 아이디·비번 다시 입력</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2 class="pb">3. 가장 간단한 화면 예시 (신고자 화면 · 지휘차 공용폰 화면)</h2>
+<p>신고자는 <b>로그인 없이 [찍기/고르기] → [보내기]</b>로 끝나고, 지휘차 공용폰은 <b>웹 푸시 팝업</b>을 누르면 사진·영상과 <b>AI 한 줄 요약</b>이 바로 뜬다.</p>
+
+<figure class="keep">
+<svg viewBox="0 0 1140 530" xmlns="http://www.w3.org/2000/svg" font-family="Pretendard, 'Malgun Gothic', sans-serif">
+  <defs>
+    <marker id="arm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#1f3a68"/>
+    </marker>
+  </defs>
+
+  <!-- ================= PHONE 1: 신고자 (열었을 때) ================= -->
+  <text x="185" y="20" font-size="13.5" font-weight="700" fill="#1f3a68" text-anchor="middle">A-1. 신고자 화면 (문자 링크 열었을 때)</text>
+  <rect x="35" y="30" width="300" height="484" rx="26" fill="#ffffff" stroke="#1f3a68" stroke-width="2.2"/>
+  <rect x="145" y="42" width="80" height="6" rx="3" fill="#d5dbe5"/>
+
+  <!-- 주소창 -->
+  <rect x="51" y="56" width="268" height="24" rx="5" fill="#f3f5f8"/>
+  <text x="185" y="72" font-size="10.4" fill="#5a6476" text-anchor="middle">119photo.kr/u/8f3k... (앱·로그인 없음)</text>
+
+  <!-- 상단 바 -->
+  <rect x="51" y="86" width="268" height="38" rx="4" fill="#1f3a68"/>
+  <text x="185" y="110" font-size="14" font-weight="700" fill="#ffffff" text-anchor="middle">119 현장사진 바로전송</text>
+
+  <!-- 안전 안내 (회의 확정 워딩) -->
+  <rect x="51" y="134" width="268" height="46" rx="6" fill="#fdf4ee" stroke="#b4551e" stroke-width="1.2"/>
+  <text x="185" y="153" font-size="11.4" font-weight="700" fill="#b4551e" text-anchor="middle">가까이 가지 마시고 안전한 곳에서 찍어 주세요</text>
+  <text x="185" y="170" font-size="10.8" fill="#b4551e" text-anchor="middle">(동영상은 30초 이내로 찍어 주세요)</text>
+
+  <!-- 큰 촬영 버튼 하나 -->
+  <rect x="55" y="196" width="260" height="156" rx="12" fill="#e9eef7" stroke="#1f3a68" stroke-width="2"/>
+  <rect x="155" y="224" width="60" height="42" rx="7" fill="#1f3a68"/>
+  <path d="M171,224 L176,216 H194 L199,224 Z" fill="#1f3a68"/>
+  <circle cx="185" cy="245" r="12" fill="#ffffff"/>
+  <circle cx="185" cy="245" r="7" fill="#1f3a68"/>
+  <text x="185" y="296" font-size="17" font-weight="700" fill="#1f3a68" text-anchor="middle">카메라로 바로 찍기</text>
+  <text x="185" y="318" font-size="11.3" fill="#5a6476" text-anchor="middle">사진 또는 동영상 (긴 영상은 앞 30초만 전송)</text>
+  <text x="185" y="336" font-size="10.8" fill="#5a6476" text-anchor="middle">누르면 휴대폰 카메라가 바로 켜집니다</text>
+
+  <!-- 미리 찍은 앨범 선택 버튼 -->
+  <rect x="55" y="364" width="260" height="42" rx="8" fill="#ffffff" stroke="#1f3a68" stroke-width="1.5"/>
+  <text x="185" y="390" font-size="12.5" font-weight="700" fill="#1f3a68" text-anchor="middle">미리 찍어 둔 사진 · 영상 고르기</text>
+
+  <!-- 하단 24시간 자동 삭제 고지 -->
+  <text x="185" y="458" font-size="10.2" fill="#5a6476" text-anchor="middle">보내신 자료는 119 출동대 전달에만 쓰이며</text>
+  <text x="185" y="474" font-size="10.2" fill="#5a6476" text-anchor="middle">24시간(하루) 뒤 자동으로 완전히 삭제됩니다.</text>
+
+  <!-- 화살표 1 -> 2 -->
+  <line x1="344" y1="268" x2="398" y2="268" stroke="#1f3a68" stroke-width="2" marker-end="url(#arm)"/>
+  <text x="371" y="256" font-size="11" font-weight="700" fill="#1f3a68" text-anchor="middle">촬영/선택</text>
+
+  <!-- ================= PHONE 2: 신고자 (찍고 보내기) ================= -->
+  <text x="558" y="20" font-size="13.5" font-weight="700" fill="#1f3a68" text-anchor="middle">A-2. 신고자 화면 (찍은 뒤 [보내기])</text>
+  <rect x="408" y="30" width="300" height="484" rx="26" fill="#ffffff" stroke="#1f3a68" stroke-width="2.2"/>
+  <rect x="518" y="42" width="80" height="6" rx="3" fill="#d5dbe5"/>
+
+  <rect x="424" y="56" width="268" height="24" rx="5" fill="#f3f5f8"/>
+  <text x="558" y="72" font-size="10.4" fill="#5a6476" text-anchor="middle">119photo.kr/u/8f3k...</text>
+
+  <rect x="424" y="86" width="268" height="38" rx="4" fill="#1f3a68"/>
+  <text x="558" y="110" font-size="14" font-weight="700" fill="#ffffff" text-anchor="middle">119 현장사진 바로전송</text>
+
+  <!-- 찍은 사진/영상 미리보기 -->
+  <rect x="428" y="136" width="260" height="176" rx="9" fill="#273142"/>
+  <rect x="470" y="214" width="90" height="98" fill="#3b475c"/>
+  <rect x="484" y="230" width="18" height="18" fill="#f2a359"/>
+  <rect x="512" y="230" width="18" height="18" fill="#f2a359"/>
+  <rect x="484" y="260" width="18" height="18" fill="#526079"/>
+  <rect x="512" y="260" width="18" height="18" fill="#e06d3b"/>
+  <circle cx="536" cy="198" r="18" fill="#8b95a5" opacity="0.75"/>
+  <circle cx="556" cy="180" r="22" fill="#9aa3b2" opacity="0.65"/>
+  <circle cx="580" cy="168" r="16" fill="#aeb7c4" opacity="0.5"/>
+  <rect x="596" y="146" width="82" height="22" rx="11" fill="#1d2330" opacity="0.85"/>
+  <text x="637" y="161" font-size="10.2" font-weight="700" fill="#ffffff" text-anchor="middle">영상 0:24 / 30초</text>
+
+  <text x="558" y="332" font-size="11.4" fill="#5a6476" text-anchor="middle">다시 찍기   ·   + 사진 추가</text>
+
+  <!-- 보내기 큰 버튼 -->
+  <rect x="428" y="348" width="260" height="62" rx="10" fill="#1f3a68"/>
+  <text x="558" y="385" font-size="18" font-weight="700" fill="#ffffff" text-anchor="middle">119로 바로 보내기</text>
+
+  <!-- 전송 완료 상태 표시 예시 -->
+  <rect x="428" y="424" width="260" height="60" rx="8" fill="#eaf5f0" stroke="#1e6b52" stroke-width="1.3"/>
+  <text x="558" y="448" font-size="12" font-weight="700" fill="#1e6b52" text-anchor="middle">✓ 전송 후: "출동대에 전달되었습니다"</text>
+  <text x="558" y="467" font-size="10.4" fill="#5a6476" text-anchor="middle">(통신 실패 시 [다시 보내기] 버튼 표시)</text>
+
+  <!-- 구분선 & 웹 푸시 화살표 -->
+  <line x1="752" y1="36" x2="752" y2="508" stroke="#d5dbe5" stroke-width="1.5" stroke-dasharray="5 4"/>
+  <line x1="720" y1="268" x2="788" y2="268" stroke="#1f3a68" stroke-width="2" marker-end="url(#arm)"/>
+  <rect x="720" y="232" width="66" height="22" rx="4" fill="#e9eef7"/>
+  <text x="753" y="247" font-size="10.2" font-weight="700" fill="#1f3a68" text-anchor="middle">웹 푸시 팝업</text>
+
+  <!-- ================= PHONE 3: 지휘차 공용폰 ================= -->
+  <text x="955" y="20" font-size="13.5" font-weight="700" fill="#1f3a68" text-anchor="middle">B. 지휘차 공용폰 화면 (웹 푸시 팝업 터치 시)</text>
+  <rect x="805" y="30" width="300" height="484" rx="26" fill="#ffffff" stroke="#1f3a68" stroke-width="2.2"/>
+  <rect x="915" y="42" width="80" height="6" rx="3" fill="#d5dbe5"/>
+
+  <!-- 상단 웹 푸시 팝업 배너 예시 -->
+  <rect x="819" y="54" width="272" height="40" rx="8" fill="#1d2330"/>
+  <text x="955" y="71" font-size="10.6" font-weight="700" fill="#ffffff" text-anchor="middle">[웹 푸시 팝업] 종로구 현장사진 도착 (14:32)</text>
+  <text x="955" y="86" font-size="9.8" fill="#d5dbe5" text-anchor="middle">탭하면 바로 열림 · 로그인 세션 상시 유지</text>
+
+  <!-- 지휘차 헤더 -->
+  <rect x="821" y="100" width="268" height="34" rx="4" fill="#1f3a68"/>
+  <text x="955" y="122" font-size="13.2" font-weight="700" fill="#ffffff" text-anchor="middle">종로구 지휘차 · 14:32 수신</text>
+
+  <!-- AI 재난 요약 배지 (오후 회의 신규 추가!) -->
+  <rect x="821" y="140" width="268" height="52" rx="6" fill="#eaf5f0" stroke="#1e6b52" stroke-width="1.4"/>
+  <text x="831" y="158" font-size="10.8" font-weight="700" fill="#1e6b52">[AI 현장 요약]</text>
+  <text x="831" y="174" font-size="10.6" fill="#1d2330">2층 창문 화염·검은 연기, 주변 요구조자 3명 식별</text>
+  <text x="831" y="187" font-size="9.8" fill="#5a6476">(구급차 추가 확인 참고 · 2차 낙하물 주의)</text>
+
+  <!-- 현장 사진/영상 바로 보기 뷰어 -->
+  <rect x="821" y="198" width="268" height="186" rx="8" fill="#273142"/>
+  <rect x="866" y="270" width="96" height="114" fill="#3b475c"/>
+  <rect x="880" y="286" width="20" height="20" fill="#f2a359"/>
+  <rect x="910" y="286" width="20" height="20" fill="#f2a359"/>
+  <rect x="880" y="318" width="20" height="20" fill="#526079"/>
+  <rect x="910" y="318" width="20" height="20" fill="#e06d3b"/>
+  <circle cx="936" cy="254" r="20" fill="#8b95a5" opacity="0.75"/>
+  <circle cx="958" cy="234" r="24" fill="#9aa3b2" opacity="0.65"/>
+  <!-- 재생 버튼 -->
+  <circle cx="955" cy="280" r="22" fill="#1d2330" opacity="0.72"/>
+  <polygon points="949,269 949,291 967,280" fill="#ffffff"/>
+  <!-- 하단 재생 바 -->
+  <rect x="833" y="362" width="244" height="14" rx="4" fill="#1d2330" opacity="0.75"/>
+  <rect x="837" y="367" width="84" height="4" rx="2" fill="#ffffff"/>
+  <text x="1050" y="373" font-size="9.5" fill="#ffffff" text-anchor="end">0:08 / 0:24</text>
+
+  <!-- 같은 구 최근 목록 -->
+  <rect x="821" y="392" width="268" height="62" rx="6" fill="#f6f7f9" stroke="#d5dbe5"/>
+  <text x="833" y="409" font-size="10.4" font-weight="700" fill="#5a6476">종로구 들어온 자료 (24시간 뒤 자동 삭제)</text>
+  <rect x="833" y="417" width="116" height="26" rx="5" fill="#1f3a68"/>
+  <text x="891" y="434" font-size="10.4" font-weight="700" fill="#ffffff" text-anchor="middle">14:32 영상 (현재)</text>
+  <rect x="957" y="417" width="120" height="26" rx="5" fill="#ffffff" stroke="#1f3a68"/>
+  <text x="1017" y="434" font-size="10.4" font-weight="700" fill="#1f3a68" text-anchor="middle">14:31 사진 보기</text>
+
+  <!-- 갤러리 미저장 안내 -->
+  <text x="955" y="476" font-size="10.1" fill="#b4551e" font-weight="700" text-anchor="middle">웹 화면 열람 전용 (공용폰에 파일 저장 안 됨)</text>
+</svg>
+<figcaption>오후 회의 반영: ① 신고자 화면은 카메라 촬영과 앨범 선택을 모두 지원하고 동영상은 30초로 안내·자동 컷한다. ② 지휘차 공용폰은 웹 푸시 팝업으로 열리며 상단에 AI 현장 요약이 함께 표시된다.</figcaption>
+</figure>
+
+<div class="callout keep">
+  <b>참고 — 상황실 화면(C)도 한 화면으로 모아 보기</b><br>
+  특정 IP 허용 또는 브라우저 로그인 세션 유지 상태에서, 상단에 <b>[신고자 전화번호] [자치구 선택 ▾] [촬영 링크 발송]</b> 한 줄을 두고 아래에 <b>방금 들어온 사진·영상 + AI 현장 요약 + 전달 자치구</b>를 공용폰과 같은 카드 형태로 한 화면에 모아 보여 준다.
+</div>
+
+<h2>4. 오후 회의 확정 동작 규칙 및 기관 확장 기준</h2>
+<table class="keep">
+  <thead>
+    <tr>
+      <th style="width:24%">항목</th>
+      <th>오후 회의 확정 규칙</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><b>문자 분리 · 통신사 어댑터</b></td>
+      <td>폐쇄망 위치추적 문자 직접 연동은 제외하고 독립 웹으로 구현. 기관별 계약 통신사(SK·KT) 및 카카오 알림톡 프로토콜 차이에 대비해 문자 발송부는 <b>교체형 어댑터</b>로 분리.</td>
+    </tr>
+    <tr>
+      <td><b>지휘차 웹 푸시 · 1:1 고정</b></td>
+      <td>사진 도착을 즉시 알 수 있도록 문자 대신 <b>웹 푸시 알림(팝업)</b> 채택(공용폰 사전 알림 허용 설정). 타 소방서 재전송 및 구 경계 중복 출동은 드문 엣지 케이스로 프로토타입에서 제외.</td>
+    </tr>
+    <tr>
+      <td><b>사진 · 동영상 30초 자동 컷</b></td>
+      <td>사진 외 동영상 업로드도 허용. 화면에는 <b>"30초 이내 촬영"</b>으로 안내하고, 긴 영상이 올라와도 오류 대신 <b>시스템에서 앞 30초만 자동으로 잘라(Trimming)</b> 가볍게 수신.</td>
+    </tr>
+    <tr>
+      <td><b>AI 재난 요약 &amp; '모두의 AI'</b></td>
+      <td>무관한 사진을 거르고 <b>2차 사고 징후·실제 부상자 수</b> 등을 재난 특화 지침(프롬프트) 기반 AI가 요약해 지휘차·상황실에 동시 전달. 해외·외부 상용 LLM 실운영 직결은 보안상 제외하고, 기능을 <b>MCP화</b>해 정부 <b>'모두의 AI'(공공 에이전트 하위 서브에이전트)</b>에 연결하는 구조로 확장.</td>
+    </tr>
+    <tr>
+      <td><b>열람 보안 (세션 유지 로그인)</b></td>
+      <td>신고자 업로드는 무인증 유지. 확인(열람) 화면은 URL 유출 방지를 위해 <b>관리자(열람자) 로그인(프로토타입 단일 계정, 브라우저 로그인 세션 상시 유지)</b> 및 상황실 특정 IP 허용 적용.</td>
+    </tr>
+    <tr>
+      <td><b>24시간 삭제 · 동보 폭주 컷오프</b></td>
+      <td>공용폰 로컬 파일 미저장 + 서버 보관 <b>24시간(하루)</b> 뒤 자동 완전 삭제. 대형 재난 동보 폭주 시에는 서울 소방 현장 도착 골든타임(<b>늦어도 7~10분 내 도착</b>)을 반영해 <b>일정 용량 상한 도달 시 뒤늦은 후속 업로드를 자동 컷오프(차단)</b>(필요 시 공공 클라우드 스토리지 병행).</td>
+    </tr>
+  </tbody>
+</table>
+
+</body>
+</html>

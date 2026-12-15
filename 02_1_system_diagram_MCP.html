@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>현장사진 바로전송(가칭) — MCP 개발 아키텍처</title>
+<style>
+  @page { size: A4; margin: 13mm 12mm; }
+  :root {
+    --navy:#1f3a68;
+    --navy-t:#e9eef7;
+    --line:#d5dbe5;
+    --ink:#1d2330;
+    --sub:#5a6476;
+    --warn:#b4551e;
+    --warn-t:#fdf4ee;
+    --ok:#1e6b52;
+    --ok-t:#eaf5f0;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: "Pretendard","Malgun Gothic","Apple SD Gothic Neo",sans-serif;
+    color: var(--ink);
+    font-size: 9.8pt;
+    line-height: 1.54;
+    max-width: 192mm;
+    margin: 0 auto;
+    padding: 8mm 0;
+  }
+  header { border-bottom: 2px solid var(--navy); padding-bottom: 8px; margin-bottom: 12px; }
+  .eyebrow { color: var(--navy); font-weight: 700; font-size: 9.4pt; letter-spacing: .02em; }
+  h1 { font-size: 18pt; margin: 2px 0 4px; }
+  .lead { color: var(--sub); margin: 0; font-size: 9.9pt; }
+  .meta { font-size: 8.6pt; color: var(--sub); margin-top: 6px; }
+  h2 { font-size: 12.2pt; color: var(--navy); margin: 16px 0 7px; padding-left: 8px; border-left: 4px solid var(--navy); }
+  h3 { font-size: 10.4pt; margin: 11px 0 5px; color: var(--ink); }
+  p, ul, ol { margin: 0 0 7px; }
+  ul, ol { padding-left: 18px; }
+  li { margin-bottom: 3px; }
+  .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 7px 0 10px; }
+  .card { border: 1px solid var(--line); border-top: 3px solid var(--navy); border-radius: 4px; padding: 8px 10px; background: #fff; }
+  .card.ok { border-top-color: var(--ok); }
+  .card.warn { border-top-color: var(--warn); }
+  .card b { display: block; color: var(--navy); margin-bottom: 3px; font-size: 9.5pt; }
+  .card.ok b { color: var(--ok); }
+  .card.warn b { color: var(--warn); }
+  .card p { margin: 0; font-size: 8.9pt; }
+  table { width: 100%; border-collapse: collapse; font-size: 8.75pt; margin: 6px 0 10px; }
+  th { background: var(--navy-t); color: var(--navy); text-align: left; padding: 5px 6px; border-bottom: 1.5px solid var(--navy); }
+  td { padding: 5px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin: 6px 0 9px; }
+  .box { border: 1px solid var(--line); border-radius: 4px; padding: 8px 10px; background: #fafbfd; font-size: 8.8pt; }
+  .box b { color: var(--navy); display: block; margin-bottom: 4px; font-size: 9.2pt; }
+  pre {
+    margin: 4px 0 0;
+    padding: 7px 8px;
+    background: #f1f4f9;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    font-family: "SFMono-Regular",Consolas,Menlo,monospace;
+    font-size: 8pt;
+    line-height: 1.45;
+    white-space: pre-wrap;
+  }
+  .tag { display: inline-block; font-size: 7.6pt; padding: 1px 5px; border-radius: 3px; background: var(--navy-t); color: var(--navy); font-weight: 700; }
+  .tag.ok { background: var(--ok-t); color: var(--ok); }
+  .tag.warn { background: var(--warn-t); color: var(--warn); }
+  figure { margin: 6px 0 6px; }
+  figure svg { width: 100%; height: auto; display: block; }
+  figcaption { font-size: 8.4pt; color: var(--sub); margin-top: 4px; }
+  .keep { break-inside: avoid; }
+  tr { break-inside: avoid; }
+  h2, h3 { break-after: avoid; }
+  .pb { break-before: page; }
+  code { font-family: "SFMono-Regular",Consolas,Menlo,monospace; font-size: 8.2pt; background: #f1f4f9; padding: 1px 4px; border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="eyebrow">스쿼드1 · MCP 버전 개발용 시스템 다이어그램 (02-1)</div>
+  <h1>현장사진 바로전송 <span style="font-size:11pt;color:var(--sub);font-weight:400">(가칭) — MCP 개발 아키텍처</span></h1>
+  <p class="lead">최소 웹 중계 코어를 MCP 표준(Prompts · Tools · Resources)으로 모듈화하여, 로컬 시연 호스트(stdio)와 정부 '모두의 AI' 공공 서브에이전트(Streamable HTTP)에 즉시 연결하는 개발 명세</p>
+  <div class="meta">기준 문서: <code>01_userflow.html</code> · <code>02_system_diagram.html</code> · <code>261214_오후_회의록.md</code> [25:19~34:50]</div>
+</header>
+
+<h2>1. MCP 버전 핵심 개발 원칙 3가지</h2>
+<div class="cards keep">
+  <div class="card">
+    <b>① 이중 인입 수용 (문자 웹 + AI 채팅)</b>
+    <p>MCP를 미리 깔 수 없는 일반 신고자는 기존 <b>문자 웹 링크(<code>/u/{token}</code>)</b>로 올리고, <b>'모두의 AI'</b> 대화창(또는 로컬 시연 채팅창) 사용자는 채팅에서 바로 사진·영상을 올려 동일한 MCP 도구 파이프라인으로 합류시킨다.</p>
+  </div>
+  <div class="card ok">
+    <b>② 바이너리 우회 저장 (토큰 폭발 방지)</b>
+    <p>사진·동영상 원본 바이트를 JSON-RPC 텍스트 인자(Base64)로 LLM에 통째로 태우지 않고 <b><code>media_ref</code>(임시 업로드 키)</b>로 넘겨 <b>24시간 임시 파일함(앞 30초 자동 컷)</b>에 직행시키며, 비전 모델은 대표 프레임만 판독한다.</p>
+  </div>
+  <div class="card warn">
+    <b>③ 보안 경계 분리 (stdio ↔ '모두의 AI')</b>
+    <p>개발·시연 시에는 <code>stdio</code>로 로컬 에이전트·클로드에 붙여 검증하되(더미 사진 한정), 실운영은 외부 상용 LLM 반출을 차단하고 <b>정부 '모두의 AI' → 공공 에이전트 → 재난 서브에이전트</b> 하위에 <code>Streamable HTTP(/mcp)</code>로만 연결한다.</p>
+  </div>
+</div>
+
+<h2>2. MCP 전체 개발 시스템 다이어그램 (4계층 + 경량 브리지)</h2>
+<figure class="keep">
+<svg viewBox="0 0 1200 550" xmlns="http://www.w3.org/2000/svg" font-family="Pretendard, 'Malgun Gothic', sans-serif">
+  <defs>
+    <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#1f3a68"/>
+    </marker>
+    <marker id="arw" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#b4551e"/>
+    </marker>
+    <marker id="arg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#1e6b52"/>
+    </marker>
+  </defs>
+
+  <!-- 4개 열 배경 컨테이너 -->
+  <rect x="14"  y="16" width="260" height="486" rx="8" fill="#fafbfd" stroke="#d5dbe5"/>
+  <rect x="334" y="16" width="350" height="486" rx="8" fill="#e9eef7" stroke="#1f3a68" stroke-width="1.6"/>
+  <rect x="740" y="16" width="216" height="486" rx="8" fill="#fafbfd" stroke="#d5dbe5"/>
+  <rect x="992" y="16" width="198" height="486" rx="8" fill="#fafbfd" stroke="#d5dbe5"/>
+
+  <!-- 열 헤더 -->
+  <g font-size="12.8" font-weight="700" fill="#1f3a68" text-anchor="middle">
+    <text x="144" y="39">호출 호스트 · 신고 채널</text>
+    <text x="509" y="39">4층: field-photo-119-mcp 서버</text>
+    <text x="848" y="39">경량 미디어 · 푸시 브리지</text>
+    <text x="1091" y="39">현장 수신 단말 (동시 도달)</text>
+  </g>
+
+  <!-- ================= 열 1: 호출 호스트 & 신고 채널 ================= -->
+  <!-- H1: 정부 모두의 AI 4계층 -->
+  <rect x="26" y="52" width="236" height="194" rx="7" fill="#ffffff" stroke="#1e6b52" stroke-width="1.8"/>
+  <text x="144" y="72" font-size="12.6" font-weight="700" fill="#1e6b52" text-anchor="middle">정부 '모두의 AI' 4계층 (실운영)</text>
+
+  <rect x="38" y="80" width="212" height="30" rx="5" fill="#f3f5f8" stroke="#d5dbe5"/>
+  <text x="144" y="99" font-size="10.8" font-weight="700" fill="#1d2330" text-anchor="middle">1층: '모두의 AI' 대화창 (시민·상황실)</text>
+
+  <rect x="38" y="118" width="212" height="30" rx="5" fill="#f3f5f8" stroke="#d5dbe5"/>
+  <text x="144" y="137" font-size="10.8" font-weight="700" fill="#1d2330" text-anchor="middle">2층: 공공 에이전트 (공공 기능 분기)</text>
+
+  <rect x="38" y="156" width="212" height="42" rx="5" fill="#eaf5f0" stroke="#1e6b52" stroke-width="1.3"/>
+  <text x="144" y="174" font-size="11" font-weight="700" fill="#1e6b52" text-anchor="middle">3층: 재난·119 서브에이전트 (Vision)</text>
+  <text x="144" y="190" font-size="9.8" fill="#1e6b52" text-anchor="middle">재난 지침 프롬프트 적용 · MCP 도구 호출</text>
+
+  <text x="144" y="220" font-size="10.4" font-weight="700" fill="#1e6b52" text-anchor="middle">Streamable HTTP (/mcp) 내부 보안 연결</text>
+  <text x="144" y="236" font-size="9.8" fill="#5a6476" text-anchor="middle">(신고 데이터 외부 상용 LLM 반출 차단)</text>
+
+  <!-- H2: 로컬 개발·시연 호스트 -->
+  <rect x="26" y="260" width="236" height="96" rx="7" fill="#ffffff" stroke="#b4551e" stroke-width="1.5" stroke-dasharray="5 4"/>
+  <text x="144" y="282" font-size="12.4" font-weight="700" fill="#b4551e" text-anchor="middle">로컬 개발·시연 호스트 (검증용)</text>
+  <text x="38" y="303" font-size="10.6" fill="#1d2330">• Claude Desktop / 로컬 코딩 에이전트</text>
+  <text x="38" y="321" font-size="10.6" fill="#1d2330">• stdio 로컬 연결 (더미 사진 시연 전용)</text>
+  <text x="38" y="339" font-size="10.2" fill="#b4551e">• 실운영 현장 사진 연동 금지</text>
+
+  <!-- H3: 일반 신고자 모바일 웹 -->
+  <rect x="26" y="370" width="236" height="120" rx="7" fill="#ffffff" stroke="#1f3a68" stroke-width="1.8"/>
+  <text x="144" y="392" font-size="12.6" font-weight="700" fill="#1f3a68" text-anchor="middle">일반 신고자 모바일 웹 (화면 A)</text>
+  <text x="38" y="413" font-size="10.6" fill="#1d2330">• MCP 미설치 시민용 문자 링크(/u/토큰)</text>
+  <text x="38" y="431" font-size="10.6" fill="#1d2330">• 무인증 · 카메라 촬영 / 앨범 선택</text>
+  <text x="38" y="449" font-size="10.6" fill="#1d2330">• 사진 압축 · 30초 동영상 직접 업로드</text>
+  <text x="38" y="468" font-size="10.4" font-weight="700" fill="#b4551e">• 동일 서버 파이프라인으로 합류</text>
+
+  <!-- ================= 열 2: field-photo-119-mcp 서버 ================= -->
+  <!-- M1: MCP Prompts -->
+  <rect x="350" y="54" width="318" height="104" rx="7" fill="#ffffff" stroke="#1e6b52" stroke-width="1.8"/>
+  <text x="364" y="75" font-size="12.8" font-weight="700" fill="#1e6b52">MCP Prompts (재난 특화 지침)</text>
+  <text x="364" y="95" font-size="11.2" font-weight="700" fill="#1f3a68" font-family="SFMono-Regular, Consolas, monospace">disaster_photo_triage</text>
+  <text x="364" y="114" font-size="10.6" fill="#1d2330">• 무관·장난 이미지 판별 (is_relevant)</text>
+  <text x="364" y="131" font-size="10.6" fill="#1d2330">• 2차 사고 징후 · 화염/연기/붕괴 위험</text>
+  <text x="364" y="148" font-size="10.6" fill="#1d2330">• 요구조자·부상자 수 + 40자 한 줄 요약</text>
+
+  <!-- M2: MCP Tools -->
+  <rect x="350" y="170" width="318" height="200" rx="7" fill="#ffffff" stroke="#1f3a68" stroke-width="2.2"/>
+  <text x="364" y="192" font-size="12.8" font-weight="700" fill="#1f3a68">MCP Tools (실행 도구 4종)</text>
+
+  <text x="364" y="214" font-size="10.6" font-weight="700" fill="#1f3a68" font-family="SFMono-Regular, Consolas, monospace">1) issue_upload_link(district, phone?)</text>
+  <text x="376" y="230" font-size="10.2" fill="#5a6476">→ 30분 촬영 링크 발급 및 문자 발송 요청</text>
+
+  <text x="364" y="253" font-size="10.6" font-weight="700" fill="#1f3a68" font-family="SFMono-Regular, Consolas, monospace">2) submit_field_media(district, ref, triage)</text>
+  <text x="376" y="269" font-size="10.2" fill="#5a6476">→ 30초 컷 저장 + 자치구 1:1 동시 전달</text>
+
+  <text x="364" y="292" font-size="10.6" font-weight="700" fill="#1f3a68" font-family="SFMono-Regular, Consolas, monospace">3) list_district_feeds(district)</text>
+  <text x="376" y="308" font-size="10.2" fill="#5a6476">→ 자치구 최근 수신 · AI 한 줄 요약 조회</text>
+
+  <text x="364" y="331" font-size="10.6" font-weight="700" fill="#b4551e" font-family="SFMono-Regular, Consolas, monospace">4) purge_media_item(item_id)</text>
+  <text x="376" y="347" font-size="10.2" fill="#5a6476">→ 오발송 · 24시간 만료 항목 즉시 파기</text>
+
+  <!-- M3: MCP Resources -->
+  <rect x="350" y="382" width="318" height="108" rx="7" fill="#ffffff" stroke="#5a6476" stroke-width="1.6"/>
+  <text x="364" y="404" font-size="12.8" font-weight="700" fill="#1d2330">MCP Resources (무DB 설정 리소스)</text>
+  <text x="364" y="427" font-size="10.6" font-weight="700" fill="#1f3a68" font-family="SFMono-Regular, Consolas, monospace">• config://districts/1to1-map</text>
+  <text x="376" y="443" font-size="10.2" fill="#5a6476">서울 25개 구 지휘차 웹 푸시 대상 설정표</text>
+  <text x="364" y="464" font-size="10.6" font-weight="700" fill="#1f3a68" font-family="SFMono-Regular, Consolas, monospace">• policy://media-limits</text>
+  <text x="376" y="480" font-size="10.2" fill="#5a6476">24h 보관 · 동영상 30초 컷 · 동보 용량 컷오프</text>
+
+  <!-- ================= 열 3: 경량 미디어 · 푸시 브리지 ================= -->
+  <!-- B1: 문자 발송 어댑터 -->
+  <rect x="754" y="54" width="188" height="84" rx="7" fill="#ffffff" stroke="#1f3a68" stroke-width="1.5"/>
+  <text x="848" y="77" font-size="12.2" font-weight="700" fill="#1f3a68" text-anchor="middle">문자 발송 어댑터</text>
+  <text x="848" y="98" font-size="10.4" fill="#1d2330" text-anchor="middle">SK·KT·알림톡 교체형</text>
+  <text x="848" y="116" font-size="10.1" fill="#5a6476" text-anchor="middle">신고자 번호 발송 직후 폐기</text>
+
+  <!-- B2: 자치구 1:1 푸시·열람 게이트 -->
+  <rect x="754" y="152" width="188" height="122" rx="7" fill="#ffffff" stroke="#1f3a68" stroke-width="2.0"/>
+  <text x="848" y="174" font-size="12" font-weight="700" fill="#1f3a68" text-anchor="middle">자치구 1:1 푸시 · 열람 게이트</text>
+  <text x="766" y="197" font-size="10.3" fill="#1d2330">• 지휘차 Web Push(VAPID)</text>
+  <text x="766" y="216" font-size="10.3" fill="#1d2330">• 상황실 SSE 실시간 푸시</text>
+  <text x="766" y="235" font-size="10.3" fill="#1d2330">• 세션 유지 로그인 · IP 검증</text>
+  <text x="766" y="254" font-size="10.3" fill="#5a6476">• no-store 스트리밍 전달</text>
+
+  <!-- B3: 24h 임시 파일함 + 30초 컷 -->
+  <rect x="754" y="298" width="188" height="106" rx="7" fill="#fdf4ee" stroke="#b4551e" stroke-width="1.6"/>
+  <text x="848" y="320" font-size="12" font-weight="700" fill="#b4551e" text-anchor="middle">24h 임시 파일함 + 30초 컷</text>
+  <text x="766" y="342" font-size="10.2" fill="#1d2330">• 바이너리 직접 저장 (토큰 우회)</text>
+  <text x="766" y="360" font-size="10.2" fill="#1d2330">• 초과 영상 앞 30초 자동 트리밍</text>
+  <text x="766" y="378" font-size="10.2" fill="#1d2330">• 동보 용량 상한 시 후속 컷오프</text>
+  <text x="766" y="395" font-size="10" font-weight="700" fill="#b4551e">• media_ref 키로 MCP 연동</text>
+
+  <!-- B4: 24시간 TTL 자동 파기자 -->
+  <rect x="754" y="426" width="188" height="66" rx="7" fill="#ffffff" stroke="#b4551e" stroke-width="1.5" stroke-dasharray="5 4"/>
+  <text x="848" y="450" font-size="12" font-weight="700" fill="#b4551e" text-anchor="middle">24시간 TTL 자동 파기자</text>
+  <text x="848" y="471" font-size="10.1" fill="#5a6476" text-anchor="middle">보관 24h 경과 원본·링크 삭제</text>
+
+  <!-- ================= 열 4: 현장 수신 단말 ================= -->
+  <rect x="1004" y="114" width="174" height="168" rx="7" fill="#ffffff" stroke="#1f3a68" stroke-width="1.8"/>
+  <text x="1091" y="138" font-size="12.6" font-weight="700" fill="#1f3a68" text-anchor="middle">지휘차 공용폰 (화면 B)</text>
+  <text x="1015" y="162" font-size="10.4" font-weight="700" fill="#1e6b52">• 웹 푸시 팝업 즉시 인지</text>
+  <text x="1015" y="181" font-size="10.3" fill="#1d2330">• 로그인 세션 상시 유지</text>
+  <text x="1015" y="200" font-size="10.3" fill="#1d2330">• AI 요약 + 사진/30초 영상</text>
+  <text x="1015" y="219" font-size="10.3" fill="#1d2330">• 폰 로컬 미저장(no-store)</text>
+  <text x="1015" y="242" font-size="10" fill="#b4551e">• 24h 뒤 서버 삭제 시 종료</text>
+
+  <rect x="1004" y="302" width="174" height="164" rx="7" fill="#ffffff" stroke="#1f3a68" stroke-width="1.8"/>
+  <text x="1091" y="326" font-size="12.6" font-weight="700" fill="#1f3a68" text-anchor="middle">상황실 웹 (화면 C)</text>
+  <text x="1015" y="350" font-size="10.3" fill="#1d2330">• 특정 IP 허용 · 세션 유지</text>
+  <text x="1015" y="369" font-size="10.3" fill="#1d2330">• SSE 실시간 카드+AI 요약</text>
+  <text x="1015" y="388" font-size="10.3" fill="#1d2330">• 수동 링크 발송 바 겸용</text>
+  <text x="1015" y="407" font-size="10.3" fill="#b4551e">• 오발송 purge_media 호출</text>
+
+  <!-- ================= 전용 통로 배선 (교차 0건) ================= -->
+  <!-- H1('모두의 AI') -> M1 & M2 -->
+  <g fill="none" stroke="#1e6b52" stroke-width="1.8">
+    <path d="M262,176 H302 V106 H348" marker-end="url(#arg)"/>
+    <path d="M302,176 V220 H348" marker-end="url(#arg)"/>
+  </g>
+  <!-- H2(로컬 시연 stdio) -> M2 -->
+  <path d="M262,310 H348" fill="none" stroke="#b4551e" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#arw)"/>
+
+  <!-- M2 -> B1, B2, B3 / B3 -> B2 / B2 -> D1, D2 -->
+  <g fill="none" stroke="#1f3a68" stroke-width="1.8">
+    <!-- M2 -> B1 (문자 발송) -->
+    <path d="M668,204 H708 V96 H752" marker-end="url(#ar)"/>
+    <!-- M2 -> B2 (Web Push + SSE 동시 팬아웃) -->
+    <path d="M668,242 H752" marker-end="url(#ar)"/>
+    <!-- M2 -> B3 (30초 컷 저장 및 파기) -->
+    <path d="M668,326 H752" marker-end="url(#ar)"/>
+    <!-- B3 -> M2 (media_ref 반환) -->
+    <path d="M754,344 H670" marker-end="url(#ar)"/>
+    <!-- B3 -> B2 (열람 스트림 전달) -->
+    <path d="M848,298 V276" marker-end="url(#ar)"/>
+    <!-- B2 -> D1 (지휘차 Web Push + 뷰) -->
+    <path d="M942,190 H1002" marker-end="url(#ar)"/>
+    <!-- B2 -> D2 (상황실 SSE + 뷰) -->
+    <path d="M942,248 H974 V374 H1002" marker-end="url(#ar)"/>
+  </g>
+
+  <!-- B4 -> B3 (24시간 TTL 자동 파기) -->
+  <path d="M848,426 V406" fill="none" stroke="#b4551e" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#arw)"/>
+
+  <!-- H3 -> B3 하단 우회 바이너리 버스 (교차 0건) -->
+  <path d="M262,468 H300 V526 H712 V372 H752" fill="none" stroke="#b4551e" stroke-width="2.0" marker-end="url(#arw)"/>
+  <rect x="388" y="513" width="248" height="24" rx="5" fill="#fdf4ee" stroke="#b4551e" stroke-width="1.3"/>
+  <text x="512" y="529" font-size="10.6" font-weight="700" fill="#b4551e" text-anchor="middle">바이너리 직접 업로드 (LLM 토큰 우회)</text>
+</svg>
+<figcaption>초록 실선 = '모두의 AI' 실운영 MCP 연결(Streamable HTTP) · 주황 점선 = 로컬 개발 시연(stdio) 및 24h TTL 삭제 · 하단 주황 실선 = 사진·동영상 원본이 LLM 텍스트 컨텍스트를 거치지 않고 임시 파일함으로 직행하는 우회 버스.</figcaption>
+</figure>
+
+<h2 class="pb">3. MCP 서버 인터페이스 개발 명세 (Prompts · Tools · Resources)</h2>
+<table class="keep">
+  <thead>
+    <tr>
+      <th style="width:12%">MCP 유형</th>
+      <th style="width:28%">이름 · 시그니처</th>
+      <th style="width:26%">입력 / 반환</th>
+      <th>개발 구현 동작</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><span class="tag ok">Prompt</span></td>
+      <td><code>disaster_photo_triage</code></td>
+      <td>입력: <code>media_kind</code>, <code>district</code><br>반환: 구조화 JSON 지침</td>
+      <td>재난 사진 특화 비전 판독 지침 주입. 무관 사진(<code>is_relevant=false</code>)을 거르고 2차 사고 징후·요구조자 수를 추출.</td>
+    </tr>
+    <tr>
+      <td><span class="tag">Tool</span></td>
+      <td><code>issue_upload_link</code></td>
+      <td>입력: <code>district</code>, <code>phone?</code><br>반환: <code>upload_url</code>, <code>expires_at</code></td>
+      <td>30분 유효 서명 토큰 생성. <code>phone</code> 전달 시 교체형 문자 어댑터로 발송 요청 후 번호는 즉시 메모리 폐기.</td>
+    </tr>
+    <tr>
+      <td><span class="tag">Tool</span></td>
+      <td><code>submit_field_media</code></td>
+      <td>입력: <code>district</code>, <code>media_ref</code>, <code>triage_json</code><br>반환: <code>item_id</code>, <code>delivered_to</code></td>
+      <td>용량 상한(동보 컷오프) 확인 및 긴 영상 앞 30초 트리밍 저장 후 <b>지휘차 Web Push + 상황실 SSE 동시 팬아웃</b>.</td>
+    </tr>
+    <tr>
+      <td><span class="tag">Tool</span></td>
+      <td><code>list_district_feeds</code></td>
+      <td>입력: <code>district</code>, <code>limit?</code><br>반환: 최근 수신 목록 + AI 요약</td>
+      <td>상황실·지휘차 또는 에이전트 질의 시 해당 자치구의 만료 전(24h 이내) 미디어 메타데이터와 AI 요약 반환.</td>
+    </tr>
+    <tr>
+      <td><span class="tag warn">Tool</span></td>
+      <td><code>purge_media_item</code></td>
+      <td>입력: <code>item_id</code>, <code>reason?</code><br>반환: <code>purged: true</code></td>
+      <td>오발송·장난 자료 또는 24시간 만료 시 임시 파일함 원본과 열람 토큰을 즉시 영구 삭제하고 SSE 보드에서 제거.</td>
+    </tr>
+    <tr>
+      <td><span class="tag">Resource</span></td>
+      <td><code>config://districts/1to1-map</code><br><code>policy://media-limits</code></td>
+      <td>반환: JSON 설정 문서 (읽기 전용)</td>
+      <td>별도 DB 없이 25개 자치구 푸시 대상과 <code>24h 보관 · 30초 컷 · 동보 상한</code> 정책을 에이전트와 브리지가 공통 참조.</td>
+    </tr>
+  </tbody>
+</table>
+
+<div class="grid2 keep">
+  <div class="box">
+    <b>disaster_photo_triage 구조화 JSON 출력 계약</b>
+    <p>비전 모델이 아래 5개 필드 규격으로 판독 결과를 반환해야 <code>submit_field_media</code>가 지휘차 카드 상단에 한 줄 요약을 띄운다.</p>
+<pre>{
+  "is_relevant": true,
+  "one_line_summary": "2층 창문 화염·검은 연기, 요구조자 3명",
+  "visible_casualties": 3,
+  "secondary_hazards": ["낙하물 위험", "인접 차량"],
+  "dispatch_note": "구급차 추가 확인 참고"
+}</pre>
+  </div>
+  <div class="box">
+    <b>바이너리 30초 컷 · 토큰 우회 및 웹 합류 규칙</b>
+    <ul>
+      <li><b>원본 바이트 금지</b>: <code>submit_field_media</code> 인자에 Base64 이미지·영상을 넣지 않는다. 채팅/웹으로 올라온 바이너리는 먼저 <code>24h 임시 파일함</code>에 저장해 <code>media_ref</code> 키를 얻는다.</li>
+      <li><b>30초 자동 트리밍</b>: 영상이 30초를 넘으면 저장 직전 <code>ffmpeg -t 30 -c copy</code>로 앞 30초만 잘라(오류 대신 경량 수신) 지휘차 공용폰 로딩 지연을 막는다.</li>
+      <li><b>화면 A(문자 웹) 합류</b>: 일반 신고자가 <code>/u/{token}</code>으로 올릴 때도 내부적으로 동일한 <code>30초 컷 → triage → submit_field_media</code> 핸들러를 호출한다.</li>
+    </ul>
+  </div>
+</div>
+
+<h3>개발 구현 호출 시퀀스 (경로 A: AI 채팅 직결 ↔ 경로 B: 문자 웹 링크 합류)</h3>
+<figure class="keep">
+<svg viewBox="0 0 1160 218" xmlns="http://www.w3.org/2000/svg" font-family="Pretendard, 'Malgun Gothic', sans-serif">
+  <defs>
+    <marker id="ars" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#1f3a68"/>
+    </marker>
+  </defs>
+
+  <!-- 상단 진행선 -->
+  <line x1="60" y1="26" x2="1100" y2="26" stroke="#1f3a68" stroke-width="2" marker-end="url(#ars)"/>
+  <circle cx="145" cy="26" r="10" fill="#1f3a68"/><text x="145" y="30" font-size="11" font-weight="700" fill="#fff" text-anchor="middle">1</text>
+  <circle cx="438" cy="26" r="10" fill="#1e6b52"/><text x="438" y="30" font-size="11" font-weight="700" fill="#fff" text-anchor="middle">2</text>
+  <circle cx="736" cy="26" r="10" fill="#1f3a68"/><text x="736" y="30" font-size="11" font-weight="700" fill="#fff" text-anchor="middle">3</text>
+  <circle cx="1022" cy="26" r="10" fill="#b4551e"/><text x="1022" y="30" font-size="11" font-weight="700" fill="#fff" text-anchor="middle">4</text>
+
+  <!-- Stage 1 -->
+  <rect x="18" y="48" width="254" height="154" rx="7" fill="#ffffff" stroke="#1f3a68" stroke-width="1.6"/>
+  <text x="145" y="70" font-size="12.2" font-weight="700" fill="#1f3a68" text-anchor="middle">1. 이중 인입 (채팅 or 문자 웹)</text>
+  <text x="30" y="94" font-size="10.4" font-weight="700" fill="#1e6b52">[경로 A] AI 대화창 직결</text>
+  <text x="30" y="112" font-size="10.1" fill="#1d2330">'모두의 AI'·시연 채팅에 사진 첨부</text>
+  <text x="30" y="138" font-size="10.4" font-weight="700" fill="#1f3a68">[경로 B] 문자 웹 링크 합류</text>
+  <text x="30" y="156" font-size="10.1" fill="#1d2330">issue_upload_link → 신고자 /u/토큰</text>
+  <text x="30" y="182" font-size="9.8" fill="#5a6476">(두 경로 모두 media_ref 키로 정규화)</text>
+
+  <!-- Stage 2 -->
+  <rect x="306" y="48" width="264" height="154" rx="7" fill="#eaf5f0" stroke="#1e6b52" stroke-width="1.6"/>
+  <text x="438" y="70" font-size="12.2" font-weight="700" fill="#1e6b52" text-anchor="middle">2. 정제 · 비전 판독</text>
+  <text x="318" y="94" font-size="10.3" fill="#1d2330">• 임시 파일함에 바이너리 직접 저장</text>
+  <text x="318" y="114" font-size="10.3" fill="#1d2330">• 30초 초과 영상 앞 30초 자동 컷</text>
+  <text x="318" y="134" font-size="10.3" fill="#1d2330">• 동보 용량 상한 도달 시 후속 차단</text>
+  <text x="318" y="156" font-size="10.3" font-weight="700" fill="#1e6b52">• disaster_photo_triage 실행</text>
+  <text x="318" y="176" font-size="10" fill="#5a6476">  → 대표 프레임으로 판독 JSON 생성</text>
+
+  <!-- Stage 3 -->
+  <rect x="604" y="48" width="264" height="154" rx="7" fill="#ffffff" stroke="#1f3a68" stroke-width="1.8"/>
+  <text x="736" y="70" font-size="12.2" font-weight="700" fill="#1f3a68" text-anchor="middle">3. 동시 팬아웃 (submit_field_media)</text>
+  <text x="616" y="96" font-size="10.3" fill="#b4551e">• is_relevant = false → 전송 차단·파기</text>
+  <text x="616" y="118" font-size="10.3" font-weight="700" fill="#1f3a68">• is_relevant = true → 동시 송출:</text>
+  <text x="624" y="138" font-size="10.2" fill="#1d2330">① 자치구 1:1 지휘차 Web Push 팝업</text>
+  <text x="624" y="157" font-size="10.2" fill="#1d2330">② 상황실 SSE 실시간 카드 푸시</text>
+  <text x="616" y="182" font-size="9.9" fill="#5a6476">(직원 수작업 중계 0회)</text>
+
+  <!-- Stage 4 -->
+  <rect x="902" y="48" width="240" height="154" rx="7" fill="#fdf4ee" stroke="#b4551e" stroke-width="1.6"/>
+  <text x="1022" y="70" font-size="12.2" font-weight="700" fill="#b4551e" text-anchor="middle">4. 열람 및 24h 자동 소멸</text>
+  <text x="914" y="96" font-size="10.3" fill="#1d2330">• 지휘차·상황실 세션 유지 열람</text>
+  <text x="914" y="116" font-size="10.3" fill="#1d2330">• no-store 스트리밍 (폰 저장 0건)</text>
+  <text x="914" y="138" font-size="10.3" fill="#1d2330">• 오발송 시 purge_media_item 즉시 삭제</text>
+  <text x="914" y="162" font-size="10.3" font-weight="700" fill="#b4551e">• 24시간 경과 시 파일·토큰 완전 파기</text>
+
+  <!-- 단계 간 화살표 -->
+  <g fill="none" stroke="#1f3a68" stroke-width="1.8">
+    <path d="M272,125 H304" marker-end="url(#ars)"/>
+    <path d="M570,125 H602" marker-end="url(#ars)"/>
+    <path d="M868,125 H900" marker-end="url(#ars)"/>
+  </g>
+</svg>
+<figcaption>개발 구현 핵심: 일반 신고자의 문자 웹 업로드와 AI 대화창 업로드가 모두 2단계 정제·triage와 3단계 submit_field_media 단일 파이프라인으로 합류한다.</figcaption>
+</figure>
+
+<h2>4. 개발·시연 모드(stdio) ↔ 공공 실운영 모드('모두의 AI') 환경변수 스위치</h2>
+<p>코어 MCP 서버 코드는 한 벌로 두고, 아래 4개 환경변수만 바꿔 <b>로컬 시연(내일 프로토타입)</b>에서 <b>정부 '모두의 AI' · 기관 실운영</b>으로 그대로 전환한다.</p>
+<table class="keep">
+  <thead>
+    <tr>
+      <th style="width:20%">환경변수</th>
+      <th style="width:39%">개발 · 시연 모드 (더미 데이터 전용)</th>
+      <th>공공 실운영 모드 ('모두의 AI' 연동)</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>MCP_TRANSPORT</code></td>
+      <td><code>stdio</code> (로컬 Claude Desktop · 코딩 에이전트 CLI 직결)</td>
+      <td><code>streamable-http</code> (<code>/mcp</code> 엔드포인트, '모두의 AI' 공공 서브에이전트 내부망 연동)</td>
+    </tr>
+    <tr>
+      <td><code>VISION_BACKEND</code></td>
+      <td>로컬 시연 호스트 비전 모델 사용 (실제 신고 사진 입력 금지, 더미 테스트 이미지만 허용)</td>
+      <td><b>'모두의 AI' 내부 비전 엔드포인트</b> 전용 (실제 현장 사진·영상의 해외·외부 상용 LLM 반출 원천 차단)</td>
+    </tr>
+    <tr>
+      <td><code>SMS_ADAPTER</code></td>
+      <td><code>mock-console</code> (발송 로그·웹 테스트 링크 시뮬레이터 출력)</td>
+      <td>기관 계약 통신사 어댑터 (<code>SK / KT / 공공 알림톡</code> 키·발신번호 설정 주입)</td>
+    </tr>
+    <tr>
+      <td><code>VIEW_AUTH</code></td>
+      <td>프로토타입 단일 열람 계정 + 장기 유지 세션 쿠키</td>
+      <td>상황실 공인 IP 화이트리스트 + 기관 인증 게이트웨이</td>
+    </tr>
+  </tbody>
+</table>
+
+</body>
+</html>
