@@ -2,53 +2,56 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>지휘차 공용폰 — 현장사진 바로전송</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>119 지휘차</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="/static/styles.css">
 </head>
 <body class="unit-body">
 
-<div class="arrival" id="arrival" role="alert" hidden>
-  <span class="arrival-text" id="arrivalText"></span>
-  <button class="btn btn-sm" type="button" id="arrivalClose">확인</button>
-</div>
-
 <div class="phone">
-  <header class="unit-top">
-    <div class="row">
-      <span class="title">지휘차 공용폰 · 창 B</span>
-      <span class="badge" id="liveBadge"><span class="dot"></span>연결 준비 중</span>
-    </div>
-    <div class="row">
-      <label for="district" style="font-size:13px;font-weight:700;white-space:nowrap">내 관할 지휘차</label>
-      <select class="select" id="district"></select>
-    </div>
-    <div class="row">
-      <button class="btn btn-sm" type="button" id="notifyBtn">웹 알림 켜기</button>
-      <span class="badge" id="permBadge">알림 상태 확인 중</span>
-    </div>
+  <header class="u-top">
+    <div class="mark"><b>119</b>지휘차</div>
+    <button class="area" type="button" id="areaBtn" aria-haspopup="dialog">
+      <i class="dot" id="liveDot"></i><span id="areaName">종로구</span>
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#6b7079" stroke-width="2.6" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+    </button>
   </header>
 
-  <div class="unit-mock" id="mockBar" hidden>
-    <strong>미리보기(mock) 모드 · 상황실 mock 창과 자동 연동</strong>
-    <div class="row">
-      <button class="btn btn-sm" type="button" id="mockArrive">미리보기: 새 사진 도착 시뮬레이션</button>
-      <button class="btn btn-sm" type="button" id="mockExpire">미리보기: 24h 만료 삭제 시뮬레이션</button>
-      <label class="btn btn-sm" for="mockFile">내 파일로 도착 시뮬레이션</label>
-      <input type="file" id="mockFile" accept="image/*,video/*" hidden>
-    </div>
+  <div class="arrive" id="arrival" role="alert" hidden>
+    <div><strong>새 사진 도착</strong><span id="arrivalText"></span></div>
+    <button type="button" id="arrivalClose">확인</button>
   </div>
 
-  <main class="unit-main">
+  <div class="notify" id="notifyCard" hidden>
+    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>
+    <div><span id="notifyTitle">도착 알림이 꺼져 있습니다</span><small id="notifySub">켜 두면 화면을 꺼도 알려줍니다</small></div>
+    <button type="button" id="notifyBtn">알림 켜기</button>
+  </div>
+
+  <div class="u-mock" id="mockBar" hidden>
+    미리보기
+    <button type="button" id="mockArrive">새 사진 도착</button>
+    <button type="button" id="mockExpire">24시간 만료</button>
+    <label for="mockFile">내 파일로 도착</label>
+    <input type="file" id="mockFile" accept="image/*,video/*" hidden>
+  </div>
+
+  <main class="u-scroll">
     <div class="viewer" id="viewer"></div>
-    <section class="broadcast" id="broadcast" hidden>
-      <h3>같은 구 최근 들어온 자료 (동보)</h3>
-      <div class="broadcast-list" id="broadcastList"></div>
+    <section class="strip" id="broadcast" hidden>
+      <p id="stripTitle"></p>
+      <div class="thumbs" id="broadcastList"></div>
     </section>
   </main>
 
-  <footer class="unit-foot">웹 화면 열람 전용 · 공용폰 로컬에 저장되지 않으며 24시간 뒤 자동 삭제됩니다.</footer>
+  <div class="sheet-dim" id="sheetDim" hidden></div>
+  <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" hidden>
+    <div class="grab"></div>
+    <h2 id="sheetTitle">관할 구 선택</h2>
+    <div class="sheet-grid" id="sheetGrid"></div>
+  </div>
 </div>
 
 <div class="toasts" id="toasts" aria-live="polite"></div>
@@ -65,7 +68,11 @@
   // mock 은 간이 서버(python -m http.server)로 열기 때문에 /sw.js 대신 /static/sw.js 를 등록한다.
   var SW_URL = MOCK ? "/static/sw.js" : "/sw.js";
   var STORE_KEY = "fp119_unit_district";
-  var GONE_MSG = "24시간 보관 기한 경과(또는 상황실 조치)로 자동 삭제된 현장 자료입니다.";
+  var GONE_MSG = {
+    ttl: "보관 기한이 지나<br>삭제된 사진입니다",
+    manual: "상황실에서<br>삭제한 사진입니다",
+    other: "삭제된 사진입니다"
+  };
 
   var FALLBACK_DISTRICTS = [
     ["jongno", "종로구"], ["jung", "중구"], ["yongsan", "용산구"], ["seongdong", "성동구"],
@@ -81,9 +88,11 @@
   var districts = FALLBACK_DISTRICTS;
   var district = DEFAULT_DISTRICT;
   var items = new Map();   // 현재 관할의 item_id -> MediaItem
-  var currentId = null;    // 뷰어에 띄운 자료
-  var goneShown = false;   // 삭제 안내 상태
-  var shownKey = null;     // 뷰어를 다시 그릴지 판단(같은 자료면 재생 중인 영상을 유지)
+  var arrivalSeq = new Map(); // item_id -> 들어온 순서(같은 초에 온 사진 정렬용)
+  var seqNo = 0;
+  var currentId = null;    // 화면에 띄운 자료
+  var goneShown = null;    // 삭제 안내 종류(ttl | manual | other) 또는 null
+  var shownKey = null;     // 화면을 다시 그릴지 판단(같은 자료면 재생 중인 영상을 유지)
   var swReg = null;
   var es = null;
   var loadSeq = 0;
@@ -115,10 +124,21 @@
     return code || "";
   }
 
-  function fmtTime(iso) {
+  function fmtTime(iso, withSec) {
     var d = new Date(iso);
     if (isNaN(d)) return "";
-    return d.toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Seoul" });
+    var opt = { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Seoul" };
+    if (withSec) opt.second = "2-digit";
+    return d.toLocaleTimeString("ko-KR", opt);
+  }
+
+  function fmtAgo(iso) {
+    var t = new Date(iso).getTime();
+    if (isNaN(t)) return "";
+    var min = Math.floor((Date.now() - t) / 60000);
+    if (min < 1) return "방금";
+    if (min < 60) return min + "분 전";
+    return Math.floor(min / 60) + "시간 전";
   }
 
   function toast(msg, isError) {
@@ -148,26 +168,31 @@
     });
   }
 
+  function remember(id) { if (!arrivalSeq.has(id)) arrivalSeq.set(id, ++seqNo); }
+
+  // 최신순. 같은 초에 들어온 사진은 나중에 들어온 쪽이 앞.
   function sortedItems() {
     return Array.from(items.values()).sort(function (a, b) {
-      return (new Date(b.created_at).getTime() || 0) - (new Date(a.created_at).getTime() || 0);
+      var d = (new Date(b.created_at).getTime() || 0) - (new Date(a.created_at).getTime() || 0);
+      return d || ((arrivalSeq.get(b.item_id) || 0) - (arrivalSeq.get(a.item_id) || 0));
     });
   }
 
-  /* ---------------- 뷰어 ---------------- */
-  function buildAiBox(t) {
+  /* ---------------- 사진 · 요약 ---------------- */
+  // 급한 정보(요구조자 있음 → 2차 위험) 먼저.
+  function buildFacts(t) {
     t = t || {};
     var rows = [];
-    if (t.dispatch_note) rows.push(["출동 참고", t.dispatch_note]);
-    if (Array.isArray(t.secondary_hazards) && t.secondary_hazards.length) rows.push(["2차 위험", t.secondary_hazards.join(" · ")]);
-    if (typeof t.visible_casualties === "number") rows.push(["부상자·요구조자", t.visible_casualties + "명"]);
-    var dl = el("dl");
-    rows.forEach(function (r) { dl.appendChild(el("dt", null, r[0])); dl.appendChild(el("dd", null, r[1])); });
-    return el("div", { class: "ai-box" }, [
-      el("span", { class: "ai-label" }, "AI 현장 요약"),
-      el("p", { class: "ai-summary" }, t.one_line_summary || "요약 정보가 없습니다."),
-      rows.length ? dl : null
-    ]);
+    var n = typeof t.visible_casualties === "number" ? t.visible_casualties : null;
+    var hazards = Array.isArray(t.secondary_hazards) && t.secondary_hazards.length ? t.secondary_hazards.join(", ") : "";
+    if (n > 0) rows.push(["요구조자", n + "명", true]);
+    if (hazards) rows.push(["2차 위험", hazards, true]);
+    if (n === 0) rows.push(["요구조자", "없음", false]);
+    if (t.dispatch_note) rows.push(["출동 참고", t.dispatch_note, false]);
+    if (!rows.length) return null;
+    return el("div", { class: "facts" }, rows.map(function (r) {
+      return el("div", null, [el("span", null, r[0]), el("b", r[2] ? { class: "hot" } : null, r[1])]);
+    }));
   }
 
   // 동영상은 play_cap_sec(기본 30초)에서 자동 정지한다.
@@ -191,72 +216,101 @@
 
   // 다운로드 버튼·링크는 만들지 않는다.
   function buildMedia(item) {
-    var frame = el("div", { class: "media-frame" });
-    var onError = function () { markGone(item.item_id); };
+    var box = el("div", { class: "u-photo" });
+    var onError = function () { markGone(item.item_id, "other"); };
     var block = function (e) { e.preventDefault(); };
     if (item.media_kind === "video") {
       var v = el("video", {
         controls: true, controlslist: "nodownload noremoteplayback", disablepictureinpicture: true,
         playsinline: true, preload: "metadata"
       });
-      var badge = el("span", { class: "cap-badge", hidden: true }, "30초 제한 재생 완료");
-      attachCap(v, item.play_cap_sec, badge);
+      var cap = el("span", { class: "cap", hidden: true }, "30초 재생 끝");
+      attachCap(v, item.play_cap_sec, cap);
       v.addEventListener("error", onError);
       v.addEventListener("contextmenu", block);
       v.src = item.media_url;
-      frame.appendChild(v);
-      frame.appendChild(badge);
+      box.appendChild(v);
+      box.appendChild(cap);
     } else {
       var img = el("img", { alt: (item.district_name || "") + " 현장사진", draggable: "false" });
       img.addEventListener("error", onError);
       img.addEventListener("contextmenu", block);
       img.src = item.media_url;
-      frame.appendChild(img);
+      box.appendChild(img);
     }
-    return frame;
+    return box;
   }
 
+  var agoEl = null;
   function render() {
-    var key = goneShown ? "gone" : (currentId && items.has(currentId) ? currentId : "empty");
+    var key = goneShown ? "gone:" + goneShown : (currentId && items.has(currentId) ? currentId : "empty");
     if (key !== shownKey) {
       shownKey = key;
+      agoEl = null;
       var v = $("viewer");
       v.textContent = "";
-      if (key === "gone") {
-        v.appendChild(el("div", { class: "gone" }, [el("span", { class: "gone-icon", "aria-hidden": "true" }, "🗑️"), GONE_MSG]));
+      if (goneShown) {
+        var p = el("p");
+        p.innerHTML = GONE_MSG[goneShown] || GONE_MSG.other;
+        v.appendChild(el("div", { class: "u-empty" }, p));
       } else if (key === "empty") {
-        v.appendChild(el("div", { class: "gone" }, [
-          el("span", { class: "gone-icon", "aria-hidden": "true" }, "📡"),
-          districtName(district) + " 관할로 도착한 현장자료가 아직 없습니다. 상황실이 신고자에게 촬영 링크를 보내면 여기로 바로 도착합니다."
+        v.appendChild(el("div", { class: "u-empty" }, [
+          el("p", null, districtName(district) + "로 들어온 사진이 없습니다"),
+          el("small", null, "사진이 오면 소리와 함께 바로 띄웁니다")
         ]));
       } else {
         var it = items.get(key);
-        var isVideo = it.media_kind === "video";
-        v.appendChild(buildAiBox(it.triage));
+        var t = it.triage || {};
+        agoEl = el("span", null, fmtAgo(it.created_at));
         v.appendChild(buildMedia(it));
-        v.appendChild(el("div", { class: "viewer-meta" }, [
-          el("span", { class: "badge" }, it.district_name || districtName(it.district_code)),
-          el("span", null, "수신 " + fmtTime(it.created_at)),
-          el("span", { class: isVideo ? "badge badge-warn" : "badge badge-mute" }, isVideo ? "영상(30초 컷)" : "사진")
+        v.appendChild(el("div", { class: "u-info" }, [
+          el("div", { class: "when" }, [
+            el("b", null, fmtTime(it.created_at, true)), agoEl,
+            it.media_kind === "video" ? el("span", { class: "vid" }, "영상 30초") : null
+          ]),
+          el("p", { class: "sum" }, t.one_line_summary || "AI 요약이 없습니다."),
+          buildFacts(t)
         ]));
       }
     }
     renderList();
   }
 
+  // "방금 / n분 전" 갱신
+  setInterval(function () {
+    if (agoEl && currentId && items.has(currentId)) agoEl.textContent = fmtAgo(items.get(currentId).created_at);
+  }, 30000);
+
+  function thumbMedia(it) {
+    if (it.media_kind === "video") return el("video", { muted: true, playsinline: true, preload: "metadata", src: it.media_url + "#t=0.1" });
+    return el("img", { alt: "", src: it.media_url, draggable: "false" });
+  }
+
+  var thumbKey = null;
   function renderList() {
     var list = sortedItems();
     var showing = !goneShown && currentId && items.has(currentId);
     var section = $("broadcast");
     section.hidden = list.length === 0 || (list.length === 1 && showing);
+    $("stripTitle").innerHTML = "";
+    $("stripTitle").appendChild(document.createTextNode(districtName(district) + "에 들어온 사진 "));
+    $("stripTitle").appendChild(el("b", null, String(list.length)));
+
+    // 목록이 같으면 썸네일을 다시 만들지 않고 선택 표시만 바꾼다.
+    var key = list.map(function (it) { return it.item_id; }).join("|");
     var box = $("broadcastList");
-    box.textContent = "";
-    list.forEach(function (it) {
-      var isCurrent = showing && it.item_id === currentId;
-      var b = el("button", { class: "btn btn-sm", type: "button", "aria-current": isCurrent ? "true" : "false" },
-        fmtTime(it.created_at) + " " + (it.media_kind === "video" ? "영상" : "사진") + (isCurrent ? " (현재)" : ""));
-      b.addEventListener("click", function () { focusItem(it.item_id); });
-      box.appendChild(b);
+    if (key !== thumbKey) {
+      thumbKey = key;
+      box.textContent = "";
+      list.forEach(function (it) {
+        var b = el("button", { type: "button", "data-id": it.item_id, "aria-label": fmtTime(it.created_at) + " " + (it.media_kind === "video" ? "영상" : "사진") },
+          [thumbMedia(it), el("small", null, fmtTime(it.created_at))]);
+        b.addEventListener("click", function () { focusItem(it.item_id); });
+        box.appendChild(b);
+      });
+    }
+    Array.prototype.forEach.call(box.children, function (b) {
+      b.setAttribute("aria-current", showing && b.getAttribute("data-id") === currentId ? "true" : "false");
     });
   }
 
@@ -264,16 +318,17 @@
     hideBanner();
     if (!items.has(id)) return;
     currentId = id;
-    goneShown = false;
+    goneShown = null;
     render();
   }
 
-  function markGone(id) {
+  function markGone(id, why) {
     items.delete(id);
     if (id === currentId) {
       currentId = null;
-      goneShown = true;
+      goneShown = why || "other";
     }
+    if (bannerItemId === id) hideBanner();
     render();
   }
 
@@ -281,7 +336,7 @@
   function setItems(list) {
     items = new Map();
     (list || []).forEach(function (it) {
-      if (it && it.item_id && it.district_code === district) items.set(it.item_id, it);
+      if (it && it.item_id && it.district_code === district) { items.set(it.item_id, it); remember(it.item_id); }
     });
     if (!goneShown && !(currentId && items.has(currentId))) {
       var newest = sortedItems()[0];
@@ -289,6 +344,32 @@
     }
     render();
   }
+
+  /* ---------------- 관할 구 선택 ---------------- */
+  function openSheet() {
+    var grid = $("sheetGrid");
+    grid.textContent = "";
+    districts.forEach(function (d) {
+      var b = el("button", { type: "button", "aria-pressed": d.code === district ? "true" : "false" }, d.name);
+      b.addEventListener("click", function () {
+        closeSheet();
+        if (d.code !== district) changeDistrict(d.code);
+      });
+      grid.appendChild(b);
+    });
+    $("sheetDim").hidden = false;
+    $("sheet").hidden = false;
+    var on = grid.querySelector('[aria-pressed="true"]');
+    if (on) on.focus();
+  }
+  function closeSheet() {
+    $("sheetDim").hidden = true;
+    $("sheet").hidden = true;
+    try { $("areaBtn").focus({ focusVisible: false }); } catch (e) { $("areaBtn").focus(); }
+  }
+  $("areaBtn").addEventListener("click", openSheet);
+  $("sheetDim").addEventListener("click", closeSheet);
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !$("sheet").hidden) closeSheet(); });
 
   /* ---------------- 도착 알림 (웹 알림 + 화면 배너) ---------------- */
   var audioCtx = null;
@@ -325,10 +406,9 @@
   function showBanner(item) {
     var banner = $("arrival");
     bannerItemId = item.item_id;
-    $("arrivalText").textContent = "🔔 [새 현장자료 도착] " + (item.district_name || districtName(item.district_code)) +
-      " — " + ((item.triage && item.triage.one_line_summary) || "AI 요약 없음");
+    $("arrivalText").textContent = (item.triage && item.triage.one_line_summary) || (item.media_kind === "video" ? "현장영상" : "현장사진");
     banner.hidden = true;
-    void banner.offsetWidth; // 깜빡임 애니메이션 다시 시작
+    void banner.offsetWidth; // 애니메이션 다시 시작
     banner.hidden = false;
     beep();
   }
@@ -370,42 +450,46 @@
     }).catch(function () { swReg = null; return null; });
   }
 
-  function updatePermBadge() {
-    var b = $("permBadge");
+  // 알림 안내 카드: 켜져 있으면 숨긴다.
+  function updateNotifyCard() {
+    var card = $("notifyCard");
     var btn = $("notifyBtn");
     if (!("Notification" in window)) {
-      b.className = "badge badge-warn";
-      b.textContent = "웹 알림 미지원 · 화면 배너로 알림";
+      $("notifyTitle").textContent = "이 브라우저는 알림을 지원하지 않습니다";
+      $("notifySub").textContent = "도착하면 화면 배너와 소리로 알립니다";
       btn.hidden = true;
+      card.hidden = false;
       return;
     }
     var p = Notification.permission;
     if (p === "granted") {
-      b.className = "badge badge-ok";
-      b.textContent = "웹 알림 켜짐";
-      btn.textContent = "알림 테스트";
+      card.hidden = true;
     } else if (p === "denied") {
-      b.className = "badge badge-warn";
-      b.textContent = "알림 차단됨 · 주소창 자물쇠에서 허용";
-      btn.textContent = "웹 알림 켜기";
+      $("notifyTitle").textContent = "알림이 차단되어 있습니다";
+      $("notifySub").textContent = "주소창 자물쇠를 눌러 알림을 허용해 주세요";
+      btn.textContent = "다시 시도";
+      btn.hidden = false;
+      card.hidden = false;
     } else {
-      b.className = "badge";
-      b.textContent = "웹 알림 꺼짐";
-      btn.textContent = "웹 알림 켜기";
+      $("notifyTitle").textContent = "도착 알림이 꺼져 있습니다";
+      $("notifySub").textContent = "켜 두면 화면을 꺼도 알려줍니다";
+      btn.textContent = "알림 켜기";
+      btn.hidden = false;
+      card.hidden = false;
     }
   }
 
   $("notifyBtn").addEventListener("click", function () {
     initAudio();
-    if (!("Notification" in window)) { updatePermBadge(); return; }
+    if (!("Notification" in window)) { updateNotifyCard(); return; }
     Promise.resolve(Notification.requestPermission()).then(function (p) {
-      updatePermBadge();
+      updateNotifyCard();
       if (p !== "granted") {
-        toast("브라우저 알림이 허용되지 않았습니다. 도착 시 화면 배너로만 알려 드립니다.", true);
+        toast("알림이 허용되지 않았습니다. 도착하면 화면 배너로만 알립니다.", true);
         return;
       }
       registerSW().then(function () {
-        showNotify("웹 알림이 켜졌습니다", districtName(district) + " 현장자료가 도착하면 이렇게 알려 드립니다.", "fp119-test", null, false);
+        showNotify("알림이 켜졌습니다", districtName(district) + "로 사진이 오면 이렇게 알려줍니다.", "fp119-test", null, false);
       });
     });
   });
@@ -429,36 +513,35 @@
       var item = data.item;
       if (!item || item.district_code !== district) return;
       items.set(item.item_id, item);
+      remember(item.item_id);
       currentId = item.item_id;
-      goneShown = false;
+      goneShown = null;
       render();
       showBanner(item);
       notifyArrival(item);
     } else if (name === "item_deleted") {
       if (!items.has(data.item_id)) return;
-      markGone(data.item_id);
+      markGone(data.item_id, data.reason === "ttl_expired" ? "ttl" : "manual");
     } else if (name === "all_expired") {
       items.clear();
       currentId = null;
-      goneShown = true;
+      goneShown = "ttl";
       hideBanner();
       render();
     }
   }
 
   function setLive(state) {
-    var b = $("liveBadge");
     var map = {
-      live: ["badge badge-ok", "실시간 연결됨", true],
-      connecting: ["badge badge-warn", "연결 중…", false],
-      closed: ["badge badge-warn", "연결 끊김 · 재시도 중", false],
-      mock: ["badge badge-warn", "미리보기(mock)", false]
+      live: ["ok", "실시간 수신 중"],
+      connecting: ["warn", "연결 중"],
+      closed: ["bad", "연결 끊김, 다시 연결 중"],
+      mock: ["warn", "미리보기"]
     };
     var m = map[state] || map.connecting;
-    b.className = m[0];
-    b.textContent = "";
-    b.appendChild(el("span", { class: "dot" + (m[2] ? " dot-live" : "") }));
-    b.appendChild(document.createTextNode(m[1]));
+    $("liveDot").className = "dot " + m[0];
+    $("areaBtn").title = m[1];
+    $("areaBtn").setAttribute("aria-label", districtName(district) + " 관할, " + m[1] + ". 눌러서 관할 구 바꾸기");
   }
 
   function connectStream() {
@@ -500,20 +583,27 @@
       if (seq !== loadSeq || code !== district) return;
       setItems(data.items);
     }).catch(function (e) {
-      if (e.message !== "UNAUTHORIZED") toast("자료 목록을 불러오지 못했습니다: " + e.message, true);
+      if (e.message !== "UNAUTHORIZED") toast("사진 목록을 불러오지 못했습니다: " + e.message, true);
     });
+  }
+
+  function showDistrict() {
+    $("areaName").textContent = districtName(district);
   }
 
   function changeDistrict(code) {
     district = code;
     try { localStorage.setItem(STORE_KEY, code); } catch (e) { /* 무시 */ }
+    showDistrict();
     hideBanner();
     items = new Map();
     currentId = null;
-    goneShown = false;
+    goneShown = null;
+    thumbKey = null;
     render();
     loadItems();
     connectStream();
+    if (MOCK) setLive("mock");
   }
 
   function loadDistricts() {
@@ -523,16 +613,12 @@
     }).catch(function () { /* 내장 목록 사용 */ });
   }
 
-  function fillDistrictSelect() {
+  function pickSavedDistrict() {
     var saved = null;
     try { saved = localStorage.getItem(STORE_KEY); } catch (e) { /* 무시 */ }
     var valid = districts.some(function (d) { return d.code === saved; });
     district = valid ? saved : DEFAULT_DISTRICT;
-    var sel = $("district");
-    sel.textContent = "";
-    districts.forEach(function (d) { sel.appendChild(el("option", { value: d.code }, d.name)); });
-    sel.value = district;
-    sel.addEventListener("change", function () { changeDistrict(sel.value); });
+    showDistrict();
   }
 
   /* ---------------- 미리보기(mock) ----------------
@@ -693,11 +779,11 @@
   }
 
   /* ---------------- 시작 ---------------- */
-  updatePermBadge();
+  updateNotifyCard();
   if (canNotify()) registerSW();
 
   loadDistricts().then(function () {
-    fillDistrictSelect();
+    pickSavedDistrict();
     if (MOCK) setupMock();
     loadItems();
     connectStream();

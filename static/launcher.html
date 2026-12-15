@@ -3,79 +3,67 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>현장사진 바로전송 — 시연 런처</title>
+<title>시연 런처 — 119 현장사진</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="/static/styles.css">
-<style>
-  /* 런처 전용: 카드 3장(창 C · 창 B · 창 A) */
-  .launch-grid { grid-template-columns: repeat(3, 1fr); }
-  .btn-caller { background: #e1121b; border-color: #e1121b; color: #fff; }
-  .btn-caller:hover { background: #b80c13; border-color: #b80c13; }
-  .launch-err { margin: 0; font-size: 13.5px; color: var(--danger); }
-  @media (max-width: 760px) { .launch-grid { grid-template-columns: 1fr; } }
-</style>
 </head>
 <body>
 
-<header class="topbar">
-  <div class="brand">
-    <span class="eyebrow">119 현장사진 바로전송(가칭) · 웹 프로토타입</span>
-    <span class="title">시연 런처</span>
-  </div>
-  <span class="badge" id="addrBadge"></span>
+<header class="top">
+  <div class="mark"><b>119</b>현장사진 시연 런처</div>
+  <span class="addr" id="addrBadge"></span>
 </header>
 
 <div class="mockbar" id="mockBar" hidden>
-  <strong>미리보기(mock) 모드</strong>
-  서버 없이 화면만 점검합니다. 아래 버튼은 <code>?mock=1</code> 화면으로 열립니다.
+  <strong>미리보기 모드</strong>서버 없이 화면만 봅니다. 아래 버튼은 미리보기 화면으로 열립니다.
 </div>
 
 <main class="launcher">
 
   <section class="launch-grid">
-    <div class="panel launch-card">
+    <div class="launch-card">
       <span class="who">창 C · 상황실 PC</span>
-      <h3>상황실 화면</h3>
-      <p class="muted" style="margin:0">들어온 현장사진과 AI 요약을 실시간으로 봅니다.</p>
-      <button class="btn btn-primary btn-lg" id="openOps" type="button">창 C: 상황실 화면 열기 (/ops)</button>
+      <h2>상황실</h2>
+      <p>들어온 현장사진과 AI 요약을 실시간으로 봅니다.</p>
+      <button class="btn btn-dark btn-lg" id="openOps" type="button">상황실 열기</button>
     </div>
-    <div class="panel launch-card">
+    <div class="launch-card">
       <span class="who">창 B · 지휘차 공용폰</span>
-      <h3>지휘차 공용폰 화면</h3>
-      <p class="muted" style="margin:0">관할 자치구 자료가 도착하면 웹 알림과 화면 배너로 바로 알려 줍니다.</p>
-      <button class="btn btn-ok btn-lg" id="openUnit" type="button">창 B: 지휘차 공용폰 화면 열기 (/unit)</button>
+      <h2>지휘차</h2>
+      <p>관할 구로 사진이 오면 소리와 알림으로 바로 알려줍니다.</p>
+      <button class="btn btn-dark btn-lg" id="openUnit" type="button">지휘차 열기</button>
     </div>
-    <div class="panel launch-card">
+    <div class="launch-card">
       <span class="who">창 A · 신고자 휴대폰</span>
-      <h3>신고자 화면</h3>
-      <p class="muted" style="margin:0">위치확인 문자로 받은 링크를 연 것과 같습니다. 종로구로 접수됩니다.</p>
-      <button class="btn btn-caller btn-lg" id="openCaller" type="button">창 A: 신고자 화면 열기</button>
+      <h2>신고자</h2>
+      <p>위치확인 문자로 받은 링크를 연 것과 같습니다. 종로구로 접수됩니다.</p>
+      <button class="btn btn-red btn-lg" id="openCaller" type="button">신고자 화면 열기</button>
       <p class="launch-err" id="callerErr" hidden></p>
     </div>
   </section>
 
   <section class="panel">
-    <h2 class="panel-title">30초 시연 순서 (4단계)</h2>
+    <h2>시연 순서</h2>
     <ol class="steps">
-      <li><div><b>창 C·창 B 열고 로그인</b><br>위 버튼 두 개로 상황실과 지휘차 화면을 나란히 띄우고, 둘 다 <code>admin</code> / <code>119119</code> 로 로그인합니다.</div></li>
-      <li><div><b>창 B에서 관할 선택 → 웹 알림 켜기</b><br>지휘차 화면에서 <code>종로구</code>를 고르고 <b>[웹 알림 켜기]</b>를 눌러 브라우저 알림을 허용합니다.</div></li>
-      <li><div><b>창 A 열고 사진 전송</b><br>위 <b>[창 A: 신고자 화면 열기]</b>를 누르면 위치확인 문자 링크와 같은 신고자 화면이 열립니다. <b>[미리 찍어놓은 사진 전송하기]</b>로 샘플 사진을 고르고 <b>[119로 전송]</b>을 누릅니다.</div></li>
-      <li><div><b>도착 확인 → 24시간 만료 시연</b><br>창 B의 도착 알림·AI 요약·미리보기와 창 C의 실시간 카드를 확인한 뒤, 창 C의 <b>[24시간 만료 실행]</b>으로 자동 삭제까지 보여 줍니다.</div></li>
+      <li><div><b>상황실과 지휘차 열고 로그인</b><span>위 버튼으로 두 화면을 나란히 띄우고, 둘 다 <code>admin</code> <code>119119</code> 로 로그인합니다.</span></div></li>
+      <li><div><b>지휘차에서 관할 구와 알림 확인</b><span>지휘차 오른쪽 위가 <code>종로구</code>인지 확인하고 <b>[알림 켜기]</b>를 눌러 브라우저 알림을 허용합니다.</span></div></li>
+      <li><div><b>신고자 화면에서 사진 보내기</b><span><b>[신고자 화면 열기]</b>를 누르고, <b>[미리 찍어놓은 사진 전송하기]</b>로 샘플 사진을 골라 <b>[119로 전송]</b>을 누릅니다.</span></div></li>
+      <li><div><b>도착 확인과 24시간 만료</b><span>지휘차의 도착 알림과 상황실의 새 사진을 확인한 뒤, 상황실의 <b>[24시간 만료 실행]</b>으로 자동 삭제까지 보여줍니다.</span></div></li>
     </ol>
   </section>
 
   <section class="info-grid">
     <div class="panel">
-      <h2 class="panel-title">로그인 정보</h2>
-      <p style="margin:0">아이디 <code>admin</code> · 비밀번호 <code>119119</code></p>
-      <p class="muted" style="margin:6px 0 0">상황실(창 C)과 지휘차(창 B) 모두 같은 계정으로 로그인합니다. 신고자(창 A)는 로그인 없이 링크로만 들어갑니다.</p>
+      <h2>로그인 정보</h2>
+      <p>아이디 <code>admin</code> 비밀번호 <code>119119</code></p>
+      <p>상황실과 지휘차는 같은 계정으로 로그인합니다. 신고자는 로그인 없이 링크로만 들어갑니다.</p>
     </div>
     <div class="panel">
-      <h2 class="panel-title">차단 · 마감 테스트 팁</h2>
+      <h2>차단과 마감 확인</h2>
       <ul class="tip-list">
-        <li>파일 이름에 <code>spam_</code> (또는 <code>무관</code>, <code>장난</code>)이 들어가면 <b>무관 자료로 자동 차단</b>되어 지휘차로 가지 않습니다.</li>
-        <li>같은 자치구에 활성 자료가 <b>5건 쌓이면</b> 출동대 도착으로 보고 <b>이후 접수가 마감</b>됩니다(동보 컷오프).</li>
-        <li>세 창 모두 주소를 <code>http://localhost:8000</code> 으로 통일하세요. <code>127.0.0.1</code> 과 섞으면 로그인과 웹 알림이 공유되지 않습니다.</li>
+        <li>파일 이름에 <code>spam</code>, <code>무관</code>, <code>장난</code>이 들어가면 무관한 자료로 차단되어 지휘차로 가지 않습니다.</li>
+        <li>같은 구에 사진이 5건 쌓이면 출동대가 도착한 것으로 보고 접수를 마감합니다.</li>
+        <li>세 화면 모두 <code>http://localhost:8000</code> 으로 여세요. <code>127.0.0.1</code>과 섞으면 로그인과 알림이 공유되지 않습니다.</li>
       </ul>
     </div>
   </section>
@@ -95,8 +83,8 @@
   var addr = document.getElementById("addrBadge");
   addr.textContent = location.host || "로컬 파일";
   if (location.hostname === "127.0.0.1") {
-    addr.className = "badge badge-warn";
-    addr.textContent = location.host + " → localhost 로 열어 주세요";
+    addr.className = "addr warn";
+    addr.textContent = "localhost 주소로 열어 주세요";
   }
 
   // 시연용으로 창을 따로 띄운다. 팝업이 막히면 현재 탭에서 이동한다.
@@ -110,7 +98,7 @@
     openWindow(ROUTES.ops, "fp119_ops", "width=1280,height=900");
   });
   document.getElementById("openUnit").addEventListener("click", function () {
-    openWindow(ROUTES.unit, "fp119_unit", "width=460,height=880");
+    openWindow(ROUTES.unit, "fp119_unit", "width=460,height=900");
   });
 
   // 창 A: 실제 서비스에서는 위치확인 문자에 실려 가는 링크. 시연에서는 기존 /api/links 로 종로구 링크를 만들어 연다.
@@ -136,7 +124,7 @@
         return;
       }
       if (w) w.close();
-      if (res.status === 401) callerFail("상황실(창 C)에 먼저 로그인해 주세요.");
+      if (res.status === 401) callerFail("상황실에 먼저 로그인해 주세요.");
       else callerFail((res.data && res.data.message) || "신고자 화면을 열지 못했습니다.");
     }).catch(function () {
       if (w) w.close();

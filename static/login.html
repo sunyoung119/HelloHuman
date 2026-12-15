@@ -3,43 +3,42 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>현장사진 바로전송 — 로그인</title>
+<title>로그인 — 119 현장사진</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="/static/styles.css">
 </head>
 <body>
 
-<a class="back-link" id="backLink" href="/">← 시연 런처로</a>
+<a class="back-link" id="backLink" href="/">← 시연 런처</a>
 
-<div class="login-wrap">
-  <form class="panel login-card" id="loginForm" novalidate>
+<main class="login-page">
+  <form class="login-card" id="loginForm" novalidate>
     <div>
-      <div class="eyebrow" style="color:var(--navy);font-size:12px;font-weight:700">119 현장사진 바로전송(가칭)</div>
+      <div class="mark"><b>119</b>현장사진</div>
       <h1 id="loginTitle">로그인</h1>
-      <p class="muted" style="margin:4px 0 0">상황실 · 지휘차 공용폰 전용</p>
     </div>
 
-    <div class="alert alert-ok" id="mockNote" hidden>미리보기(mock) 모드 · 서버 없이 로그인 화면을 점검합니다.</div>
+    <div class="alert alert-info" id="mockNote" hidden>미리보기 모드입니다. 서버 없이 화면만 확인합니다.</div>
 
     <div class="login-hint">
-      <span>시연 계정 <code>admin</code> / <code>119119</code></span>
+      <span>시연 계정 <code>admin</code> <code>119119</code></span>
       <button class="btn btn-sm" type="button" id="fillBtn">자동 채우기</button>
     </div>
 
     <div class="field">
       <label for="username">아이디</label>
-      <input class="input" id="username" name="username" autocomplete="username" placeholder="admin" required>
+      <input class="input" id="username" name="username" autocomplete="username" required>
     </div>
     <div class="field">
       <label for="password">비밀번호</label>
-      <input class="input" id="password" name="password" type="password" autocomplete="current-password" placeholder="119119" required>
+      <input class="input" id="password" name="password" type="password" autocomplete="current-password" required>
     </div>
 
     <div class="alert alert-error" id="errorBox" role="alert" hidden></div>
 
-    <button class="btn btn-primary btn-lg btn-block" type="submit" id="submitBtn">로그인</button>
+    <button class="btn btn-red btn-lg btn-block" type="submit" id="submitBtn">로그인</button>
   </form>
-</div>
+</main>
 
 <script>
 (function () {
@@ -62,8 +61,7 @@
 
   document.getElementById("backLink").href = ROUTES.launcher;
   document.getElementById("mockNote").hidden = !MOCK;
-  document.getElementById("loginTitle").textContent =
-    next === "unit" ? "지휘차 공용폰 로그인" : "상황실 로그인";
+  document.getElementById("loginTitle").textContent = next === "unit" ? "지휘차 로그인" : "상황실 로그인";
 
   document.getElementById("fillBtn").addEventListener("click", function () {
     userEl.value = "admin";
@@ -119,10 +117,10 @@
           location.replace(target);
           return;
         }
-        showError((r.data && r.data.message) || "로그인에 실패했습니다. (" + r.status + ")");
+        showError((r.data && r.data.message) || "로그인에 실패했습니다. 잠시 뒤 다시 시도해 주세요.");
       })
       .catch(function () {
-        showError("서버에 연결할 수 없습니다. 서버(python server.py)가 켜져 있는지 확인해 주세요.");
+        showError("서버에 연결할 수 없습니다. python server.py 로 서버를 켜 주세요.");
       })
       .then(function () {
         submitBtn.disabled = false;
