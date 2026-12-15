@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>119 현장사진 바로전송</title>
+<style>
+  /* 창 A: 신고자 화면 — 단일 파일 자립(styles.css 참조 금지, 외부 CDN 없음) */
+  :root {
+    --navy: #1f3a68; --navy-t: #e9eef7; --line: #d5dbe5; --ink: #1d2330; --sub: #5a6476;
+    --warn: #b4551e; --warn-t: #fdf4ee; --ok: #1e6b52; --ok-t: #eaf5f0;
+    --bg: #eef1f6; --card: #fff;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+    background: var(--bg); color: var(--ink); line-height: 1.5; font-size: 16px;
+  }
+  .hidden { display: none !important; }
+  .shell { max-width: 440px; margin: 0 auto; min-height: 100vh; background: #f7f9fc; padding-bottom: 88px; box-shadow: 0 0 24px rgba(0,0,0,.07); }
+  header { background: var(--navy); color: #fff; padding: 14px 16px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  header h1 { margin: 0; font-size: 18px; letter-spacing: -.2px; }
+  .badge { display: inline-flex; align-items: center; padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+  .badge-district { background: #fff; color: var(--navy); margin-left: auto; }
+  .badge-mock { background: #fff8e6; color: #8a6500; border: 1px dashed #d9b34a; }
+  .mock-row { padding: 6px 16px 0; text-align: right; }
+  main { padding: 14px 16px; display: grid; gap: 12px; }
+  .safety { background: var(--warn-t); border: 1px solid #ecc8b0; border-left: 5px solid var(--warn); border-radius: 10px; padding: 12px 14px; color: var(--warn); }
+  .safety strong { display: block; font-size: 16px; }
+  .safety span { font-size: 14px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px; box-shadow: 0 1px 3px rgba(29,35,48,.06); }
+  .btn {
+    display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%;
+    border: 1px solid var(--line); background: #fff; color: var(--ink); border-radius: 12px;
+    padding: 14px 16px; font: inherit; font-weight: 700; cursor: pointer; text-decoration: none;
+  }
+  .btn:disabled { opacity: .5; cursor: not-allowed; }
+  .btn-big { min-height: 64px; font-size: 19px; }
+  .btn-navy { background: var(--navy); border-color: var(--navy); color: #fff; }
+  .btn-navy:active { background: #173055; }
+  .btn-pick { background: var(--navy-t); border: 2px dashed var(--navy); color: var(--navy); }
+  .btn-sub { font-size: 15px; padding: 10px 14px; color: var(--sub); }
+  .stack { display: grid; gap: 10px; }
+  .preview { background: #0f1420; border-radius: 10px; overflow: hidden; }
+  .preview img, .preview video { display: block; width: 100%; max-height: 340px; object-fit: contain; background: #0f1420; }
+  .meta { font-size: 14px; color: var(--sub); display: flex; flex-wrap: wrap; gap: 4px 10px; }
+  .meta b { color: var(--ink); }
+  .note { border-radius: 10px; padding: 10px 12px; font-size: 14px; font-weight: 600; }
+  .note-warn { background: var(--warn-t); color: var(--warn); border: 1px solid #ecc8b0; }
+  .note-ok { background: var(--ok-t); color: var(--ok); border: 1px solid #b9dccd; }
+  .progress { height: 14px; background: var(--navy-t); border-radius: 999px; overflow: hidden; }
+  .progress > div { height: 100%; width: 0; background: var(--navy); transition: width .15s ease; }
+  .progress-label { font-size: 14px; color: var(--sub); text-align: center; }
+  .result { text-align: center; padding: 22px 16px; border-radius: 12px; }
+  .result .icon { font-size: 40px; line-height: 1; }
+  .result h2 { margin: 10px 0 6px; font-size: 19px; }
+  .result p { margin: 0; font-size: 15px; }
+  .result-ok { background: var(--ok-t); border: 1px solid #b9dccd; color: var(--ok); }
+  .result-warn { background: var(--warn-t); border: 1px solid #ecc8b0; color: var(--warn); }
+  .result-info { background: var(--navy-t); border: 1px solid #c7d3ea; color: var(--navy); }
+  .summary { margin-top: 12px; background: #fff; border-radius: 10px; padding: 10px 12px; color: var(--ink); text-align: left; font-size: 14px; }
+  .summary b { color: var(--ok); display: block; font-size: 13px; }
+  .loading { text-align: center; color: var(--sub); padding: 30px 0; }
+  footer {
+    position: fixed; left: 50%; bottom: 0; transform: translateX(-50%); width: 100%; max-width: 440px;
+    background: var(--ink); color: #fff; font-size: 13px; text-align: center; padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header>
+    <h1>119 현장사진 바로전송</h1>
+    <span class="badge badge-district hidden" id="district-badge"></span>
+  </header>
+  <div class="mock-row hidden" id="mock-row"><span class="badge badge-mock">단독 미리보기 모드</span></div>
+
+  <main>
+    <section class="safety" id="safety">
+      <strong>불길·연기 가까이 가지 마시고 안전한 곳에서 찍어 주세요</strong>
+      <span id="safety-video">(동영상은 30초 이내로 촬영해 주세요 · 초과 시 앞 30초만 전송)</span>
+    </section>
+
+    <!-- 링크 확인 중 -->
+    <section id="st-loading" class="loading">촬영 링크를 확인하고 있습니다…</section>
+
+    <!-- 파일 고르기 -->
+    <section id="st-pick" class="card stack hidden">
+      <button class="btn btn-big btn-pick" type="button" id="pick-btn">📷 사진 · 동영상 선택하기</button>
+      <div class="meta" style="justify-content:center"><span id="limit-text">사진 또는 동영상 1개 · 최대 30MB</span></div>
+    </section>
+    <input type="file" id="file-input" accept="image/*,video/*" class="hidden">
+
+    <!-- 고른 뒤 미리보기 + 보내기 -->
+    <section id="st-ready" class="card stack hidden">
+      <div class="preview" id="preview"></div>
+      <div class="meta" id="file-meta"></div>
+      <div class="note note-warn hidden" id="note-long"></div>
+      <div class="note note-warn hidden" id="note-big"></div>
+      <button class="btn btn-big btn-navy" type="button" id="send-btn">119로 바로 보내기</button>
+      <button class="btn btn-sub" type="button" id="repick-btn">다시 고르기</button>
+    </section>
+
+    <!-- 전송 중 -->
+    <section id="st-sending" class="card stack hidden">
+      <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100"><div id="bar"></div></div>
+      <div class="progress-label" id="bar-label">전송 중… 0%</div>
+    </section>
+
+    <!-- 결과 -->
+    <section id="st-result" class="stack hidden">
+      <div class="result" id="result-box">
+        <div class="icon" id="result-icon"></div>
+        <h2 id="result-title"></h2>
+        <p id="result-msg"></p>
+        <div class="summary hidden" id="result-summary"><b>AI 확인 요약</b><span id="result-summary-text"></span></div>
+      </div>
+      <button class="btn btn-big btn-navy hidden" type="button" id="act-more">추가 사진 보내기</button>
+      <button class="btn btn-big btn-navy hidden" type="button" id="act-other">다른 사진 선택하기</button>
+      <button class="btn btn-big btn-navy hidden" type="button" id="act-retry">다시 보내기</button>
+      <button class="btn btn-sub hidden" type="button" id="act-reload">링크 다시 확인하기</button>
+    </section>
+  </main>
+
+  <footer>보내신 자료는 119 출동대 전달에만 쓰이며 24시간(하루) 뒤 자동으로 완전히 삭제됩니다.</footer>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  // ---------- 설정 · 토큰 ----------
+  var params = new URLSearchParams(location.search);
+  var mockParam = params.get('mock');
+  var MOCK = location.protocol === 'file:' || mockParam === '1' || mockParam === 'expired' || mockParam === 'cutoff';
+  var MOCK_MODE = mockParam === 'expired' || mockParam === 'cutoff' ? mockParam : 'active';
+
+  var pathMatch = location.pathname.match(/\/u\/([^/?#]+)/);
+  var queryToken = params.get('token');
+  var uploadToken = pathMatch ? decodeURIComponent(pathMatch[1]) : (queryToken || '');
+
+  var MAX_EDGE = 1600, JPEG_Q = 0.82;
+  var limits = { videoMax: 30, maxMb: 30, retentionHours: 24 };
+
+  var MSG = {
+    delivered: '✓ 119 출동대와 상황실로 전달되었습니다',
+    blocked: '재난·화재 현장과 무관한 자료로 판별되어 지휘차 전달이 자동 차단되었습니다.',
+    cutoff: '현장 출동대가 도착하여 추가 사진·영상 접수가 마감되었습니다.',
+    expired: '촬영 링크 유효시간(30분)이 만료되었거나 유효하지 않은 링크입니다.',
+    neterr: '통신 상태가 불안정해 전송에 실패했습니다.',
+    invalid: '사진 또는 동영상 파일(최대 30MB)만 전송할 수 있습니다.'
+  };
+
+  // 지금 고른 자료
+  var picked = null;   // { file, blob, name, kind, durationSec, previewUrl }
+  var linkOk = false;
+
+  // ---------- 화면 전환 ----------
+  function $(id) { return document.getElementById(id); }
+  var STATES = ['st-loading', 'st-pick', 'st-ready', 'st-sending', 'st-result'];
+  function show(id) { STATES.forEach(function (s) { $(s).classList.toggle('hidden', s !== id); }); window.scrollTo(0, 0); }
+  function kb(n) { return n >= 1048576 ? (n / 1048576).toFixed(1) + 'MB' : Math.max(1, Math.round(n / 1024)) + 'KB'; }
+
+  function showResult(kind, opts) {
+    // kind: ok | warn | info  /  opts: { icon, title, msg, summary, actions: [...] }
+    $('result-box').className = 'result result-' + kind;
+    $('result-icon').textContent = opts.icon || '';
+    $('result-title').textContent = opts.title || '';
+    $('result-msg').textContent = opts.msg || '';
+    $('result-msg').classList.toggle('hidden', !opts.msg);
+    var hasSum = !!opts.summary;
+    $('result-summary').classList.toggle('hidden', !hasSum);
+    $('result-summary-text').textContent = hasSum ? opts.summary : '';
+    ['act-more', 'act-other', 'act-retry', 'act-reload'].forEach(function (a) {
+      $(a).classList.toggle('hidden', (opts.actions || []).indexOf(a) < 0);
+    });
+    show('st-result');
+  }
+  function showExpired() { linkOk = false; setSafety(false); showResult('warn', { icon: '⏱', title: '링크가 만료되었습니다', msg: MSG.expired }); }
+  function showCutoff(msg) { linkOk = false; setSafety(false); showResult('info', { icon: '🚒', title: '접수가 마감되었습니다', msg: msg || MSG.cutoff }); }
+  function setSafety(on) { $('safety').classList.toggle('hidden', !on); }
+
+  // ---------- 링크 상태 ----------
+  function applyLinkInfo(d) {
+    linkOk = true;
+    if (d.district_name) {
+      $('district-badge').textContent = d.district_name + ' 관할';
+      $('district-badge').classList.remove('hidden');
+    }
+    if (d.video_max_seconds) limits.videoMax = Number(d.video_max_seconds) || 30;
+    if (d.single_upload_max_mb) limits.maxMb = Number(d.single_upload_max_mb) || 30;
+    if (d.retention_hours) limits.retentionHours = Number(d.retention_hours) || 24;
+    $('safety-video').textContent = '(동영상은 ' + limits.videoMax + '초 이내로 촬영해 주세요 · 초과 시 앞 ' + limits.videoMax + '초만 전송)';
+    $('limit-text').textContent = '사진 또는 동영상 1개 · 최대 ' + limits.maxMb + 'MB';
+    MSG.invalid = '사진 또는 동영상 파일(최대 ' + limits.maxMb + 'MB)만 전송할 수 있습니다.';
+    show('st-pick');
+  }
+  function checkLink() {
+    show('st-loading');
+    if (MOCK) {
+      setTimeout(function () {
+        if (MOCK_MODE === 'expired') return showExpired();
+        if (MOCK_MODE === 'cutoff') return showCutoff();
+        applyLinkInfo({ ok: true, status: 'active', district_code: 'jongno', district_name: '종로구',
+          expires_at: new Date(Date.now() + 30 * 60000).toISOString(), video_max_seconds: 30, single_upload_max_mb: 30, retention_hours: 24 });
+      }, 250);
+      return;
+    }
+    if (!uploadToken) return showExpired();
+    fetch('/api/public/link-info/' + encodeURIComponent(uploadToken), { cache: 'no-store' })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { return { status: r.status, data: d }; }); })
+      .then(function (res) {
+        if (res.status === 200 && res.data.ok) return applyLinkInfo(res.data);
+        if (res.status === 429 || res.data.error === 'DISTRICT_CUTOFF') return showCutoff(res.data.message);
+        return showExpired();
+      })
+      .catch(function () {
+        showResult('warn', { icon: '📶', title: '연결 실패', msg: '통신 상태가 불안정해 링크를 확인하지 못했습니다.', actions: ['act-reload'] });
+      });
+  }
+
+  // ---------- 파일 고르기 · 전처리 ----------
+  function openPicker() { var fi = $('file-input'); fi.value = ''; fi.click(); }
+  $('pick-btn').addEventListener('click', openPicker);
+  $('repick-btn').addEventListener('click', openPicker);
+  $('act-other').addEventListener('click', function () { resetPicked(); show('st-pick'); openPicker(); });
+  $('act-more').addEventListener('click', function () { resetPicked(); show('st-pick'); });
+  $('act-retry').addEventListener('click', function () { send(); });
+  $('act-reload').addEventListener('click', function () { checkLink(); });
+
+  $('file-input').addEventListener('change', function () {
+    var f = this.files && this.files[0];
+    if (f) prepare(f);
+  });
+
+  function resetPicked() {
+    if (picked && picked.previewUrl) URL.revokeObjectURL(picked.previewUrl);
+    picked = null;
+    $('preview').innerHTML = '';
+  }
+
+  function isVideo(f) { return /^video\//.test(f.type) || /\.(mp4|mov|m4v|webm|3gp)$/i.test(f.name); }
+
+  function prepare(file) {
+    resetPicked();
+    var kind = isVideo(file) ? 'video' : 'photo';
+    picked = { file: file, blob: file, name: file.name, kind: kind, durationSec: null, previewUrl: URL.createObjectURL(file), compressed: false };
+    $('note-long').classList.add('hidden');
+    $('note-big').classList.add('hidden');
+    $('send-btn').disabled = true;
+    show('st-ready');
+    $('file-meta').textContent = '준비 중…';
+    var job = kind === 'photo' ? preparePhoto(picked) : prepareVideo(picked);
+    var mine = picked;
+    job.then(function () { if (picked === mine) renderReady(); });
+  }
+
+  function preparePhoto(p) {
+    return new Promise(function (resolve) {
+      var img = new Image();
+      img.onload = function () {
+        try {
+          var w = img.naturalWidth, h = img.naturalHeight;
+          var scale = Math.min(1, MAX_EDGE / Math.max(w, h));
+          var cw = Math.max(1, Math.round(w * scale)), ch = Math.max(1, Math.round(h * scale));
+          var cv = document.createElement('canvas'); cv.width = cw; cv.height = ch;
+          var ctx = cv.getContext('2d');
+          ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cw, ch);   // 투명 PNG 의 검은 배경 방지
+          ctx.drawImage(img, 0, 0, cw, ch);
+          cv.toBlob(function (b) {
+            if (b && b.size > 0) { p.blob = b; p.compressed = true; p.dims = cw + '×' + ch; }
+            resolve();
+          }, 'image/jpeg', JPEG_Q);
+        } catch (e) { resolve(); }   // 실패하면 원본 그대로
+      };
+      img.onerror = function () { p.undecodable = true; resolve(); };   // 예: 일부 HEIC → 원본 전송
+      img.src = p.previewUrl;
+    });
+  }
+
+  function prepareVideo(p) {
+    return new Promise(function (resolve) {
+      var v = document.createElement('video');
+      var done = false;
+      function fin() { if (!done) { done = true; v.removeAttribute('src'); v.load(); resolve(); } }
+      v.preload = 'metadata'; v.muted = true;
+      v.onloadedmetadata = function () {
+        if (isFinite(v.duration) && v.duration > 0) { p.durationSec = v.duration; fin(); }
+        else {   // 일부 webm 은 길이가 Infinity → 끝으로 탐색해 실제 길이를 얻는다
+          v.ontimeupdate = function () { v.ontimeupdate = null; if (isFinite(v.duration)) p.durationSec = v.duration; fin(); };
+          try { v.currentTime = 1e7; } catch (e) { fin(); }
+        }
+      };
+      v.onerror = function () { fin(); };   // 길이를 못 읽어도 전송은 가능
+      setTimeout(fin, 6000);
+      v.src = p.previewUrl;
+    });
+  }
+
+  function renderReady() {
+    var p = picked;
+    var box = $('preview');
+    box.innerHTML = '';
+    if (p.kind === 'video') {
+      var v = document.createElement('video');
+      v.controls = true; v.setAttribute('playsinline', ''); v.preload = 'metadata'; v.src = p.previewUrl;
+      box.appendChild(v);
+    } else if (!p.undecodable) {
+      var im = document.createElement('img'); im.alt = '고른 사진 미리보기';
+      im.src = p.compressed ? URL.createObjectURL(p.blob) : p.previewUrl;
+      if (p.compressed) im.onload = function () { URL.revokeObjectURL(im.src); };
+      box.appendChild(im);
+    } else {
+      var t = document.createElement('div');
+      t.style.cssText = 'color:#fff;padding:30px 12px;text-align:center;font-size:14px';
+      t.textContent = '미리보기를 지원하지 않는 형식입니다. 원본 그대로 보냅니다.';
+      box.appendChild(t);
+    }
+
+    var meta = $('file-meta');
+    meta.innerHTML = '';
+    function add(label, value) { var s = document.createElement('span'); s.appendChild(document.createTextNode(label + ' ')); var b = document.createElement('b'); b.textContent = value; s.appendChild(b); meta.appendChild(s); }
+    add('파일', p.name);
+    if (p.kind === 'photo') {
+      if (p.compressed) add('용량', kb(p.file.size) + ' → ' + kb(p.blob.size) + ' (자동 압축)');
+      else add('용량', kb(p.file.size) + (p.undecodable ? ' (원본 전송)' : ''));
+    } else {
+      add('용량', kb(p.file.size));
+      add('길이', p.durationSec ? p.durationSec.toFixed(1) + '초' : '확인 불가');
+    }
+
+    var long = p.kind === 'video' && p.durationSec && p.durationSec > limits.videoMax;
+    $('note-long').textContent = limits.videoMax + '초 초과 영상입니다 — 서버 전송 시 앞 ' + limits.videoMax + '초만 자동으로 잘려 전달됩니다';
+    $('note-long').classList.toggle('hidden', !long);
+
+    var tooBig = p.blob.size > limits.maxMb * 1048576;
+    $('note-big').textContent = '파일이 ' + limits.maxMb + 'MB를 넘어 보낼 수 없습니다(' + kb(p.blob.size) + '). 더 짧게 찍거나 다른 파일을 골라 주세요.';
+    $('note-big').classList.toggle('hidden', !tooBig);
+    $('send-btn').disabled = tooBig;
+  }
+
+  // ---------- 전송 ----------
+  $('send-btn').addEventListener('click', function () { send(); });
+
+  function setBar(pct, label) {
+    pct = Math.max(0, Math.min(100, Math.round(pct)));
+    $('bar').style.width = pct + '%';
+    $('bar').parentNode.setAttribute('aria-valuenow', String(pct));
+    $('bar-label').textContent = label || ('전송 중… ' + pct + '%');
+  }
+
+  function send() {
+    if (!picked) { show('st-pick'); return; }
+    var p = picked;
+    setBar(0); show('st-sending');
+
+    if (MOCK) return mockSend(p);
+
+    var fd = new FormData();
+    fd.append('file', p.blob, p.name);   // 원본 파일명 유지(차단 시연용)
+    if (p.kind === 'video' && p.durationSec) fd.append('duration_sec', p.durationSec.toFixed(1));
+
+    var xhr = new XMLHttpRequest();
+    xhr.open('POST', '/api/uploads/' + encodeURIComponent(uploadToken));
+    xhr.responseType = 'text';
+    xhr.upload.onprogress = function (e) { if (e.lengthComputable) setBar(e.loaded / e.total * 100); };
+    xhr.upload.onload = function () { setBar(100, '전송 완료 · AI 확인 중…'); };
+    xhr.onload = function () {
+      var d = {};
+      try { d = JSON.parse(xhr.responseText || '{}'); } catch (e) {}
+      handleResponse(xhr.status, d);
+    };
+    xhr.onerror = function () { showNetErr(); };
+    xhr.ontimeout = function () { showNetErr(); };
+    xhr.timeout = 120000;
+    xhr.send(fd);
+  }
+
+  function handleResponse(status, d) {
+    if (status === 201 && d.ok) {
+      var s = d.item && d.item.triage && d.item.triage.one_line_summary;
+      return showResult('ok', { icon: '✓', title: MSG.delivered.replace(/^✓\s*/, ''), msg: '', summary: s || '', actions: ['act-more'] });
+    }
+    if (status === 422 || d.error === 'IRRELEVANT_MEDIA') {
+      return showResult('warn', { icon: '⚠', title: '전달이 차단되었습니다', msg: MSG.blocked, actions: ['act-other'] });
+    }
+    if (status === 429 || d.error === 'DISTRICT_CUTOFF') return showCutoff(d.message);
+    if (status === 410 || d.error === 'LINK_EXPIRED') return showExpired();
+    if (status === 400 || status === 413 || d.error === 'INVALID_FILE') {
+      return showResult('warn', { icon: '📎', title: '보낼 수 없는 파일입니다', msg: d.message || MSG.invalid, actions: ['act-other'] });
+    }
+    showNetErr();
+  }
+  function showNetErr() {
+    showResult('warn', { icon: '📶', title: '전송 실패', msg: MSG.neterr, actions: ['act-retry'] });
+  }
+
+  // ---------- ?mock 전송 시뮬레이션 ----------
+  function mockSend(p) {
+    var pct = 0;
+    var t = setInterval(function () {
+      pct += 9 + Math.random() * 12;
+      if (pct < 100) { setBar(pct); return; }
+      clearInterval(t);
+      setBar(100, '전송 완료 · AI 확인 중…');
+      setTimeout(function () {
+        if (/spam|무관|장난/i.test(p.name)) return handleResponse(422, { ok: false, status: 'blocked', error: 'IRRELEVANT_MEDIA', message: MSG.blocked });
+        handleResponse(201, { ok: true, status: 'delivered', message: MSG.delivered, item: { triage: {
+          one_line_summary: p.kind === 'video' ? '건물 외벽 화염 확산 영상, 주변 대피 인원 확인' : '2층 창문 화염·검은 연기 분출, 주변 요구조자 2명 식별' } } });
+      }, 400);
+    }, 120);
+  }
+
+  // ---------- 시작 ----------
+  if (MOCK) $('mock-row').classList.remove('hidden');
+  checkLink();
+})();
+</script>
+</body>
+</html>
