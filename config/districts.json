@@ -1,0 +1,29 @@
+{
+  "districts": [
+    {"code": "jongno", "name": "종로구"},
+    {"code": "jung", "name": "중구"},
+    {"code": "yongsan", "name": "용산구"},
+    {"code": "seongdong", "name": "성동구"},
+    {"code": "gwangjin", "name": "광진구"},
+    {"code": "dongdaemun", "name": "동대문구"},
+    {"code": "jungnang", "name": "중랑구"},
+    {"code": "seongbuk", "name": "성북구"},
+    {"code": "gangbuk", "name": "강북구"},
+    {"code": "dobong", "name": "도봉구"},
+    {"code": "nowon", "name": "노원구"},
+    {"code": "eunpyeong", "name": "은평구"},
+    {"code": "seodaemun", "name": "서대문구"},
+    {"code": "mapo", "name": "마포구"},
+    {"code": "yangcheon", "name": "양천구"},
+    {"code": "gangseo", "name": "강서구"},
+    {"code": "guro", "name": "구로구"},
+    {"code": "geumcheon", "name": "금천구"},
+    {"code": "yeongdeungpo", "name": "영등포구"},
+    {"code": "dongjak", "name": "동작구"},
+    {"code": "gwanak", "name": "관악구"},
+    {"code": "seocho", "name": "서초구"},
+    {"code": "gangnam", "name": "강남구"},
+    {"code": "songpa", "name": "송파구"},
+    {"code": "gangdong", "name": "강동구"}
+  ]
+}
