@@ -3,102 +3,134 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>로그인 · 현장사진 바로전송(가칭)</title>
+<title>현장사진 바로전송 — 로그인</title>
+<link rel="icon" href="data:,">
 <link rel="stylesheet" href="/static/styles.css">
 </head>
 <body>
-<main class="login-page">
-  <div class="login-card card pad">
-    <div class="row">
-      <h1 style="font-size:19px;color:var(--navy)">현장사진 바로전송</h1>
-      <span class="spacer"></span>
-      <a class="small" href="/">← 런처</a>
-    </div>
-    <p class="small sub" id="dest-note" style="margin:4px 0 0">상황실·지휘차 공용 로그인</p>
 
-    <form id="login-form" autocomplete="on" novalidate>
-      <div style="display:grid;gap:4px">
-        <label for="username">아이디</label>
-        <input type="text" id="username" name="username" placeholder="admin" autocomplete="username" required>
-      </div>
-      <div style="display:grid;gap:4px">
-        <label for="password">비밀번호</label>
-        <input type="password" id="password" name="password" placeholder="119119" autocomplete="current-password" required>
-      </div>
-      <div id="msg" class="alert hidden" role="alert"></div>
-      <button class="btn btn-primary btn-lg" type="submit" id="submit-btn">로그인</button>
-      <button class="btn btn-sm btn-ghost" type="button" id="fill-btn">시연 계정 채우기 (admin / 119119)</button>
-    </form>
-    <p class="small sub" style="margin:12px 0 0">로그인은 30일 동안 유지됩니다. 공용폰은 한 번만 로그인해 두면 됩니다.</p>
-  </div>
-</main>
+<a class="back-link" id="backLink" href="/">← 시연 런처로</a>
+
+<div class="login-wrap">
+  <form class="panel login-card" id="loginForm" novalidate>
+    <div>
+      <div class="eyebrow" style="color:var(--navy);font-size:12px;font-weight:700">119 현장사진 바로전송(가칭)</div>
+      <h1 id="loginTitle">로그인</h1>
+      <p class="muted" style="margin:4px 0 0">상황실 · 지휘차 공용폰 전용</p>
+    </div>
+
+    <div class="alert alert-ok" id="mockNote" hidden>미리보기(mock) 모드 · 서버 없이 로그인 화면을 점검합니다.</div>
+
+    <div class="login-hint">
+      <span>시연 계정 <code>admin</code> / <code>119119</code></span>
+      <button class="btn btn-sm" type="button" id="fillBtn">자동 채우기</button>
+    </div>
+
+    <div class="field">
+      <label for="username">아이디</label>
+      <input class="input" id="username" name="username" autocomplete="username" placeholder="admin" required>
+    </div>
+    <div class="field">
+      <label for="password">비밀번호</label>
+      <input class="input" id="password" name="password" type="password" autocomplete="current-password" placeholder="119119" required>
+    </div>
+
+    <div class="alert alert-error" id="errorBox" role="alert" hidden></div>
+
+    <button class="btn btn-primary btn-lg btn-block" type="submit" id="submitBtn">로그인</button>
+  </form>
+</div>
 
 <script>
 (function () {
+  "use strict";
   var params = new URLSearchParams(location.search);
-  var MOCK = params.has('mock');
-  // 열린 리디렉트 방지: 허용한 두 경로만 받는다.
-  var next = params.get('next');
-  if (next !== '/ops' && next !== '/unit') next = '/ops';
-  document.getElementById('dest-note').textContent =
-    '로그인 후 ' + (next === '/unit' ? '창 B: 지휘차 공용폰' : '창 C: 상황실') + ' 화면으로 이동합니다.';
+  var MOCK = params.get("mock") === "1";
+  var ROUTES = MOCK
+    ? { launcher: "/static/launcher.html?mock=1", ops: "/static/ops.html?mock=1", unit: "/static/unit.html?mock=1" }
+    : { launcher: "/", ops: "/ops", unit: "/unit" };
 
-  var form = document.getElementById('login-form');
-  var msg = document.getElementById('msg');
-  var btn = document.getElementById('submit-btn');
+  // next 는 /ops 또는 /unit 만 허용한다(그 외 주소로 보내지 않음).
+  var next = params.get("next") === "/unit" ? "unit" : "ops";
+  var target = ROUTES[next];
 
-  function show(text, kind) {
-    msg.textContent = text;
-    msg.className = 'alert ' + (kind === 'ok' ? 'alert-ok' : 'alert-warn');
-  }
+  var form = document.getElementById("loginForm");
+  var userEl = document.getElementById("username");
+  var passEl = document.getElementById("password");
+  var errorBox = document.getElementById("errorBox");
+  var submitBtn = document.getElementById("submitBtn");
 
-  document.getElementById('fill-btn').addEventListener('click', function () {
-    document.getElementById('username').value = 'admin';
-    document.getElementById('password').value = '119119';
-    btn.focus();
+  document.getElementById("backLink").href = ROUTES.launcher;
+  document.getElementById("mockNote").hidden = !MOCK;
+  document.getElementById("loginTitle").textContent =
+    next === "unit" ? "지휘차 공용폰 로그인" : "상황실 로그인";
+
+  document.getElementById("fillBtn").addEventListener("click", function () {
+    userEl.value = "admin";
+    passEl.value = "119119";
+    submitBtn.focus();
   });
 
-  // 이미 로그인된 상태면 바로 이동
-  if (!MOCK) {
-    fetch('/api/session', { credentials: 'same-origin' })
-      .then(function (r) { return r.json(); })
-      .then(function (d) { if (d && d.authenticated) location.replace(next); })
-      .catch(function () {});
+  function showError(msg) {
+    errorBox.textContent = msg;
+    errorBox.hidden = false;
   }
 
-  form.addEventListener('submit', function (ev) {
-    ev.preventDefault();
-    var username = document.getElementById('username').value.trim();
-    var password = document.getElementById('password').value;
-    if (!username || !password) { show('아이디와 비밀번호를 입력해 주세요.'); return; }
-    btn.disabled = true;
-    msg.className = 'alert hidden';
+  function mockLogin(username, password) {
+    return new Promise(function (resolve) {
+      setTimeout(function () {
+        if (username === "admin" && password === "119119") {
+          resolve({ status: 200, data: { ok: true, username: "admin" } });
+        } else {
+          resolve({ status: 401, data: { ok: false, error: "INVALID_CREDENTIALS", message: "아이디 또는 비밀번호가 올바르지 않습니다." } });
+        }
+      }, 250);
+    });
+  }
 
-    if (MOCK) {
-      var ok = username === 'admin' && password === '119119';
-      btn.disabled = false;
-      if (ok) show('미리보기: 로그인 성공 처리됨 → 실서버에서는 ' + next + ' 로 이동합니다.', 'ok');
-      else show('아이디 또는 비밀번호가 올바르지 않습니다.');
+  function realLogin(username, password) {
+    return fetch("/api/login", {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ username: username, password: password })
+    }).then(function (res) {
+      return res.json().catch(function () { return null; }).then(function (data) {
+        return { status: res.status, data: data };
+      });
+    });
+  }
+
+  form.addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    errorBox.hidden = true;
+    var username = userEl.value.trim();
+    var password = passEl.value;
+    if (!username || !password) {
+      showError("아이디와 비밀번호를 입력해 주세요.");
       return;
     }
+    submitBtn.disabled = true;
+    submitBtn.textContent = "확인 중…";
 
-    fetch('/api/login', {
-      method: 'POST',
-      credentials: 'same-origin',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ username: username, password: password })
-    })
-      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { return { status: r.status, data: d }; }); })
-      .then(function (res) {
-        if (res.status === 200 && res.data.ok) { location.replace(next); return; }
-        btn.disabled = false;
-        show(res.data.message || '아이디 또는 비밀번호가 올바르지 않습니다.');
+    (MOCK ? mockLogin : realLogin)(username, password)
+      .then(function (r) {
+        if (r.status === 200 && r.data && r.data.ok) {
+          location.replace(target);
+          return;
+        }
+        showError((r.data && r.data.message) || "로그인에 실패했습니다. (" + r.status + ")");
       })
       .catch(function () {
-        btn.disabled = false;
-        show('서버에 연결할 수 없습니다. 서버가 실행 중인지 확인해 주세요.');
+        showError("서버에 연결할 수 없습니다. 서버(python server.py)가 켜져 있는지 확인해 주세요.");
+      })
+      .then(function () {
+        submitBtn.disabled = false;
+        submitBtn.textContent = "로그인";
       });
   });
+
+  userEl.focus();
 })();
 </script>
 </body>
