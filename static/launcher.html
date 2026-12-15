@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>현장사진 바로전송(가칭) · 시연 런처</title>
+<link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+<header class="topbar">
+  <h1>현장사진 바로전송(가칭)</h1>
+  <span class="badge">시연 런처</span>
+  <span class="spacer"></span>
+  <a class="btn btn-ghost btn-sm" href="/login">로그인</a>
+</header>
+
+<main class="wrap">
+  <section class="hero">
+    <h1>노트북 1대 · 창 3개 시연</h1>
+    <p class="sub">창 C(상황실)와 창 B(지휘차 공용폰)를 나란히 띄운 뒤, 상황실에서 만든 촬영 링크로 창 A(신고자)를 엽니다.</p>
+  </section>
+
+  <section class="grid2">
+    <button class="btn btn-primary btn-lg launch-btn" type="button" data-open="/ops" data-name="fp119_ops">
+      창 C: 상황실 화면 열기 (/ops)
+      <small>촬영 링크 발송 · 실시간 수신 보드 · 즉시 삭제</small>
+    </button>
+    <button class="btn btn-ok btn-lg launch-btn" type="button" data-open="/unit" data-name="fp119_unit">
+      창 B: 지휘차 공용폰 화면 열기 (/unit)
+      <small>관할 자치구 고정 · 웹 알림 · 도착 배너 · 열람 전용 뷰어</small>
+    </button>
+  </section>
+  <p class="small sub">팝업 차단으로 새 창이 열리지 않으면 이 탭에서 바로 이동합니다. 창 B는 폭을 좁게(스마트폰 크기) 줄여 두면 공용폰처럼 보입니다.</p>
+
+  <h2 style="margin:26px 0 10px;font-size:17px">30초 시연 순서</h2>
+  <section class="grid4">
+    <div class="card pad">
+      <div class="row"><span class="step-no">1</span><strong>로그인 · 관할 고정</strong></div>
+      <p class="small sub">창 C·창 B에서 로그인합니다. 창 B에서 <b>종로구</b>를 고르고 <b>[웹 알림 켜기]</b>를 누릅니다.</p>
+    </div>
+    <div class="card pad">
+      <div class="row"><span class="step-no">2</span><strong>촬영 링크 생성</strong></div>
+      <p class="small sub">창 C에서 신고자 번호(임의 · 서버 무저장)와 <b>종로구</b>를 넣고 <b>[촬영 링크 생성]</b> → <b>[창 A: 신고자 촬영 링크 열기 ↗]</b>.</p>
+    </div>
+    <div class="card pad">
+      <div class="row"><span class="step-no">3</span><strong>현장 사진 전송</strong></div>
+      <p class="small sub">창 A에서 샘플 사진·영상을 골라 보냅니다. 창 B에 알림 팝업·도착 배너·AI 요약이, 창 C에 실시간 카드가 동시에 뜹니다.</p>
+    </div>
+    <div class="card pad">
+      <div class="row"><span class="step-no">4</span><strong>24시간 자동 삭제</strong></div>
+      <p class="small sub">창 C의 <b>[시연용: 24h 만료(자동 삭제) 즉시 실행]</b>을 누르면 창 B·창 C의 자료가 즉시 삭제 안내로 바뀝니다.</p>
+    </div>
+  </section>
+
+  <section class="grid2" style="margin-top:14px">
+    <div class="card pad">
+      <h3 style="font-size:15px">로그인 정보 (시연용)</h3>
+      <p>아이디 <kbd>admin</kbd> · 비밀번호 <kbd>119119</kbd></p>
+      <p class="small sub">한 번 로그인하면 30일 동안 유지됩니다(지휘차 공용폰 상시 로그인 가정).</p>
+    </div>
+    <div class="card pad tip">
+      <h3 style="font-size:15px;color:var(--warn)">차단 · 컷오프 시험 팁</h3>
+      <ul class="small" style="margin:6px 0 0;padding-left:18px">
+        <li>파일명에 <kbd>spam_</kbd>(또는 무관·장난)이 들어가면 <b>무관 자료로 자동 차단</b>되어 지휘차로 가지 않습니다.</li>
+        <li>같은 자치구에 <b>5건을 넘게</b> 보내면 <b>동보 컷오프</b>로 추가 접수가 마감됩니다.</li>
+      </ul>
+    </div>
+  </section>
+
+  <details class="card pad" style="margin-top:14px">
+    <summary class="small sub" style="cursor:pointer">백엔드 없이 화면만 미리보기 (?mock=1)</summary>
+    <p class="small sub">서버를 합치기 전에는 아래 주소로 더미 데이터를 띄워 도착 배너·알림·동보 전환·만료 화면을 점검합니다.</p>
+    <div class="row">
+      <a class="btn btn-sm" href="/static/ops.html?mock=1">상황실 미리보기</a>
+      <a class="btn btn-sm" href="/static/unit.html?mock=1">지휘차 미리보기</a>
+      <a class="btn btn-sm" href="/static/login.html?mock=1">로그인 미리보기</a>
+    </div>
+  </details>
+</main>
+
+<script>
+(function () {
+  document.querySelectorAll('[data-open]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var url = btn.getAttribute('data-open');
+      var w = null;
+      try { w = window.open(url, btn.getAttribute('data-name')); } catch (e) { w = null; }
+      if (!w) { location.href = url; } else { try { w.focus(); } catch (e) {} }
+    });
+  });
+})();
+</script>
+</body>
+</html>
