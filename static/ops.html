@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>상황실 — 현장사진 바로전송</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="eyebrow">창 C · 119 종합상황실</span>
+    <span class="title">현장사진 바로전송 — 상황실</span>
+  </div>
+  <span class="badge badge-mute" id="unitsBadge">접속 중인 지휘차 확인 중…</span>
+  <button class="btn btn-warn" type="button" id="expireBtn">시연용: 24h 만료(자동 삭제) 즉시 실행</button>
+  <button class="btn" type="button" id="logoutBtn">로그아웃</button>
+</header>
+
+<div class="mockbar" id="mockBar" hidden>
+  <strong>미리보기(mock) 모드</strong>
+  <button class="btn btn-sm" type="button" id="mockArrive">미리보기: 새 사진 도착 시뮬레이션</button>
+  <button class="btn btn-sm" type="button" id="mockExpire">미리보기: 24h 만료 삭제 시뮬레이션</button>
+  <label class="btn btn-sm" for="mockFile">내 파일로 도착 시뮬레이션</label>
+  <input type="file" id="mockFile" accept="image/*,video/*" hidden>
+  <span>· 같은 브라우저의 지휘차 mock 창과 자동 연동됩니다.</span>
+</div>
+
+<main class="ops-main">
+
+  <section class="panel linkbar" aria-labelledby="linkTitle">
+    <h2 class="panel-title" id="linkTitle">촬영 링크 발송 <span class="badge badge-mute">1단계 · 폐쇄망 분리</span></h2>
+    <div class="linkbar-row">
+      <div class="field">
+        <label for="phone">신고자 번호 (시연용 임의 입력 · 서버 무저장)</label>
+        <input class="input" id="phone" inputmode="tel" autocomplete="off" placeholder="010-0000-0000">
+      </div>
+      <div class="field">
+        <label for="district">자치구</label>
+        <select class="select" id="district"></select>
+      </div>
+      <button class="btn btn-primary btn-lg" type="button" id="createLinkBtn">촬영 링크 생성</button>
+    </div>
+    <div class="link-result" id="linkResult" hidden>
+      <a class="btn btn-ok" id="openCaller" target="_blank" rel="noopener">창 A: 신고자 촬영 링크 열기 ↗</a>
+      <button class="btn" type="button" id="copyLinkBtn">링크 복사</button>
+      <span class="url" id="linkUrl"></span>
+      <span class="badge badge-ok" id="linkInfo">30분 유효 · 번호 미저장</span>
+    </div>
+  </section>
+
+  <section class="panel" aria-labelledby="boardTitle">
+    <div class="board-head">
+      <h2 id="boardTitle">실시간 수신 보드</h2>
+      <span class="badge badge-mute" id="countBadge">수신 0건</span>
+      <span class="badge badge-mute" id="liveBadge"><span class="dot"></span>연결 준비 중</span>
+    </div>
+    <div class="cards" id="cards"></div>
+    <div class="gone" id="emptyState">
+      <span class="gone-icon" aria-hidden="true">📭</span>
+      <span id="emptyText">아직 수신된 현장자료가 없습니다. 위에서 촬영 링크를 만들어 신고자에게 보내세요.</span>
+    </div>
+  </section>
+
+</main>
+
+<div class="toasts" id="toasts" aria-live="polite"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ---------------- 기본 설정 ---------------- */
+  var MOCK = new URLSearchParams(location.search).get("mock") === "1";
+  var ROUTES = MOCK
+    ? { login: "/static/login.html?mock=1&next=/ops" }
+    : { login: "/login?next=/ops" };
+  var GONE_MSG = "24시간 보관 기한 경과(또는 상황실 조치)로 자동 삭제된 현장 자료입니다.";
+  var EMPTY_INITIAL = "아직 수신된 현장자료가 없습니다. 위에서 촬영 링크를 만들어 신고자에게 보내세요.";
+  var EMPTY_AFTER_DELETE = "24시간 보관 기한 경과(또는 상황실 조치)로 자동 삭제되었습니다. 남아 있는 현장자료가 없습니다.";
+
+  var FALLBACK_DISTRICTS = [
+    ["jongno", "종로구"], ["jung", "중구"], ["yongsan", "용산구"], ["seongdong", "성동구"],
+    ["gwangjin", "광진구"], ["dongdaemun", "동대문구"], ["jungnang", "중랑구"], ["seongbuk", "성북구"],
+    ["gangbuk", "강북구"], ["dobong", "도봉구"], ["nowon", "노원구"], ["eunpyeong", "은평구"],
+    ["seodaemun", "서대문구"], ["mapo", "마포구"], ["yangcheon", "양천구"], ["gangseo", "강서구"],
+    ["guro", "구로구"], ["geumcheon", "금천구"], ["yeongdeungpo", "영등포구"], ["dongjak", "동작구"],
+    ["gwanak", "관악구"], ["seocho", "서초구"], ["gangnam", "강남구"], ["songpa", "송파구"],
+    ["gangdong", "강동구"]
+  ].map(function (d) { return { code: d[0], name: d[1] }; });
+  var DEFAULT_DISTRICT = "jongno";
+
+  var districts = FALLBACK_DISTRICTS;
+  var cards = new Map(); // item_id -> { item, node }
+
+  var $ = function (id) { return document.getElementById(id); };
+  var cardsEl = $("cards");
+
+  /* ---------------- 공통 도우미 ---------------- */
+  function el(tag, attrs, children) {
+    var n = document.createElement(tag);
+    if (attrs) {
+      Object.keys(attrs).forEach(function (k) {
+        var v = attrs[k];
+        if (v === false || v === null || v === undefined) return;
+        if (k === "class") n.className = v;
+        else n.setAttribute(k, v === true ? "" : v);
+      });
+    }
+    if (children !== null && children !== undefined) {
+      (Array.isArray(children) ? children : [children]).forEach(function (c) {
+        if (c === null || c === undefined || c === false) return;
+        n.appendChild(typeof c === "string" || typeof c === "number" ? document.createTextNode(String(c)) : c);
+      });
+    }
+    return n;
+  }
+
+  function districtName(code) {
+    for (var i = 0; i < districts.length; i++) if (districts[i].code === code) return districts[i].name;
+    return code || "";
+  }
+
+  function fmtTime(iso, withSec) {
+    var d = new Date(iso);
+    if (isNaN(d)) return "";
+    var opt = { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Seoul" };
+    if (withSec) opt.second = "2-digit";
+    return d.toLocaleTimeString("ko-KR", opt);
+  }
+
+  function fmtDateTime(iso) {
+    var d = new Date(iso);
+    if (isNaN(d)) return "";
+    return d.toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Seoul" });
+  }
+
+  function fmtSize(bytes) {
+    if (typeof bytes !== "number") return "";
+    if (bytes >= 1048576) return (bytes / 1048576).toFixed(1) + "MB";
+    return Math.max(1, Math.round(bytes / 1024)) + "KB";
+  }
+
+  function toast(msg, isError) {
+    var t = el("div", { class: "toast" + (isError ? " toast-error" : "") }, msg);
+    $("toasts").appendChild(t);
+    setTimeout(function () { t.remove(); }, isError ? 6000 : 3500);
+  }
+
+  function goLogin() { location.href = ROUTES.login; }
+
+  // 공통 API 호출. 401 이면 로그인 화면으로 보낸다.
+  function api(path, opts) {
+    opts = opts || {};
+    var init = { method: opts.method || "GET", credentials: "same-origin", headers: {} };
+    if (opts.body !== undefined) {
+      init.headers["Content-Type"] = "application/json";
+      init.body = JSON.stringify(opts.body);
+    }
+    return fetch(path, init).then(function (res) {
+      if (res.redirected && new URL(res.url).pathname === "/login") {
+        goLogin();
+        throw new Error("UNAUTHORIZED");
+      }
+      return res.json().catch(function () { return null; }).then(function (data) {
+        if (res.status === 401) {
+          goLogin();
+          throw new Error("UNAUTHORIZED");
+        }
+        if (!res.ok || !data || data.ok === false) {
+          var err = new Error((data && data.message) || "요청에 실패했습니다. (" + res.status + ")");
+          err.code = data && data.error;
+          throw err;
+        }
+        return data;
+      });
+    });
+  }
+
+  function copyText(text) {
+    if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(text);
+    return new Promise(function (resolve, reject) {
+      var ta = el("textarea", { style: "position:fixed;opacity:0" });
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand("copy") ? resolve() : reject(new Error("copy")); } catch (e) { reject(e); }
+      ta.remove();
+    });
+  }
+
+  /* ---------------- AI 요약 · 미디어 ---------------- */
+  function buildAiBox(t) {
+    t = t || {};
+    var rows = [];
+    if (typeof t.visible_casualties === "number") rows.push(["부상자·요구조자", t.visible_casualties + "명"]);
+    if (Array.isArray(t.secondary_hazards) && t.secondary_hazards.length) rows.push(["2차 위험", t.secondary_hazards.join(" · ")]);
+    if (t.dispatch_note) rows.push(["출동 참고", t.dispatch_note]);
+    var dl = el("dl");
+    rows.forEach(function (r) { dl.appendChild(el("dt", null, r[0])); dl.appendChild(el("dd", null, r[1])); });
+    return el("div", { class: "ai-box" }, [
+      el("span", { class: "ai-label" }, "AI 현장 요약"),
+      el("p", { class: "ai-summary" }, t.one_line_summary || "요약 정보가 없습니다."),
+      rows.length ? dl : null
+    ]);
+  }
+
+  // 동영상은 play_cap_sec(기본 30초)에서 자동 정지한다.
+  function attachCap(video, capSec, badge) {
+    var cap = Number(capSec) > 0 ? Number(capSec) : 30;
+    video.addEventListener("timeupdate", function () {
+      if (video.currentTime >= cap) {
+        video.pause();
+        if (video.currentTime > cap) video.currentTime = cap;
+        badge.hidden = false;
+      }
+    });
+    video.addEventListener("seeked", function () {
+      if (video.currentTime > cap) video.currentTime = cap;
+    });
+    video.addEventListener("play", function () {
+      if (video.currentTime >= cap - 0.05) video.currentTime = 0;
+      badge.hidden = true;
+    });
+  }
+
+  function goneBox(msg) {
+    return el("div", { class: "gone" }, [el("span", { class: "gone-icon", "aria-hidden": "true" }, "🗑️"), msg]);
+  }
+
+  function buildMedia(item) {
+    var frame = el("div", { class: "media-frame" });
+    var onError = function () { frame.replaceWith(goneBox(GONE_MSG)); };
+    var block = function (e) { e.preventDefault(); };
+    if (item.media_kind === "video") {
+      var v = el("video", {
+        controls: true, controlslist: "nodownload noremoteplayback", disablepictureinpicture: true,
+        playsinline: true, preload: "metadata"
+      });
+      var badge = el("span", { class: "cap-badge", hidden: true }, "30초 제한 재생 완료");
+      attachCap(v, item.play_cap_sec, badge);
+      v.addEventListener("error", onError);
+      v.addEventListener("contextmenu", block);
+      v.src = item.media_url;
+      frame.appendChild(v);
+      frame.appendChild(badge);
+    } else {
+      var img = el("img", { alt: (item.district_name || "") + " 현장사진", draggable: "false" });
+      img.addEventListener("error", onError);
+      img.addEventListener("contextmenu", block);
+      img.src = item.media_url;
+      frame.appendChild(img);
+    }
+    return frame;
+  }
+
+  /* ---------------- 수신 카드 ---------------- */
+  function buildCard(item) {
+    var isVideo = item.media_kind === "video";
+    var delBtn = el("button", { class: "btn btn-danger btn-sm", type: "button" }, "즉시 삭제");
+    delBtn.addEventListener("click", function () { deleteItem(item, delBtn); });
+    return el("article", { class: "item-card", "data-id": item.item_id }, [
+      el("div", { class: "item-head" }, [
+        el("span", { class: "badge" }, item.district_name || districtName(item.district_code)),
+        el("span", { class: "time" }, "수신 " + fmtTime(item.created_at, true)),
+        el("span", { class: isVideo ? "badge badge-warn" : "badge badge-mute" }, isVideo ? "영상(30초 컷)" : "사진"),
+        delBtn
+      ]),
+      buildAiBox(item.triage),
+      buildMedia(item),
+      el("div", { class: "item-meta" }, [
+        el("span", null, item.original_name || ""),
+        el("span", null, fmtSize(item.size_bytes)),
+        item.expires_at ? el("span", null, "자동 삭제 " + fmtDateTime(item.expires_at)) : null
+      ])
+    ]);
+  }
+
+  function refreshCounts(emptyText) {
+    $("countBadge").textContent = "수신 " + cards.size + "건";
+    var empty = cards.size === 0;
+    $("emptyState").hidden = !empty;
+    if (empty && emptyText) $("emptyText").textContent = emptyText;
+  }
+
+  // 최신순으로 들어갈 자리에 카드 하나만 끼워 넣는다(재생 중인 다른 영상은 건드리지 않음).
+  function addItem(item, isNew) {
+    if (!item || !item.item_id || cards.has(item.item_id)) return;
+    var node = buildCard(item);
+    if (isNew) node.classList.add("is-new");
+    var t = new Date(item.created_at).getTime() || 0;
+    var before = null;
+    for (var i = 0; i < cardsEl.children.length; i++) {
+      var other = cards.get(cardsEl.children[i].getAttribute("data-id"));
+      if (other && (new Date(other.item.created_at).getTime() || 0) < t) { before = cardsEl.children[i]; break; }
+    }
+    cardsEl.insertBefore(node, before);
+    cards.set(item.item_id, { item: item, node: node });
+    refreshCounts();
+  }
+
+  function removeItem(id) {
+    var entry = cards.get(id);
+    if (!entry) return;
+    entry.node.remove();
+    cards.delete(id);
+    refreshCounts(EMPTY_AFTER_DELETE);
+  }
+
+  function clearAll() {
+    cards.forEach(function (entry) { entry.node.remove(); });
+    cards.clear();
+    refreshCounts(EMPTY_AFTER_DELETE);
+  }
+
+  // 서버 목록 기준으로 맞춘다(재연결 후 놓친 이벤트 보정).
+  function syncItems(items) {
+    var keep = new Set();
+    (items || []).forEach(function (it) { keep.add(it.item_id); });
+    Array.from(cards.keys()).forEach(function (id) { if (!keep.has(id)) removeItem(id); });
+    (items || []).forEach(function (it) { addItem(it, false); });
+    refreshCounts();
+  }
+
+  function setUnits(codes) {
+    var b = $("unitsBadge");
+    codes = Array.isArray(codes) ? codes : [];
+    b.textContent = "";
+    if (!codes.length) {
+      b.className = "badge badge-mute";
+      b.textContent = "접속 중인 지휘차 없음";
+      return;
+    }
+    b.className = "badge badge-ok";
+    b.appendChild(el("span", { class: "dot dot-live" }));
+    b.appendChild(document.createTextNode(codes.map(districtName).join(", ") + " 지휘차 대기 중"));
+  }
+
+  function setLive(state) {
+    var b = $("liveBadge");
+    var map = {
+      live: ["badge badge-ok", "실시간 연결됨", true],
+      connecting: ["badge badge-warn", "연결 중…", false],
+      closed: ["badge badge-danger", "연결 끊김 · 재시도 중", false],
+      mock: ["badge badge-warn", "미리보기(mock) · 실시간 서버 없음", false]
+    };
+    var m = map[state] || map.connecting;
+    b.className = m[0];
+    b.textContent = "";
+    b.appendChild(el("span", { class: "dot" + (m[2] ? " dot-live" : "") }));
+    b.appendChild(document.createTextNode(m[1]));
+  }
+
+  /* ---------------- 이벤트 처리 (SSE · mock 공통) ---------------- */
+  function handleEvent(name, data) {
+    data = data || {};
+    if (name === "connected") {
+      setLive("live");
+      loadItems();
+    } else if (name === "item_added") {
+      addItem(data.item, true);
+      if (data.item) toast((data.item.district_name || districtName(data.item.district_code)) + " 현장자료 도착");
+    } else if (name === "item_deleted") {
+      if (cards.has(data.item_id)) {
+        removeItem(data.item_id);
+        toast(data.reason === "ttl_expired" ? "24시간 보관 기한 경과로 1건 자동 삭제" : "상황실 조치로 1건 삭제");
+      }
+    } else if (name === "all_expired") {
+      clearAll();
+      toast("24시간 만료 처리: " + (data.purged_count || 0) + "건 자동 삭제");
+    } else if (name === "unit_status") {
+      setUnits(data.connected_units);
+    }
+  }
+
+  var es = null;
+  function connectStream() {
+    if (es) es.close();
+    setLive("connecting");
+    es = new EventSource("/api/ops/stream");
+    ["connected", "item_added", "item_deleted", "all_expired", "unit_status"].forEach(function (name) {
+      es.addEventListener(name, function (ev) {
+        var data;
+        try { data = JSON.parse(ev.data); } catch (e) { return; }
+        handleEvent(name, data);
+      });
+    });
+    es.addEventListener("open", function () { setLive("live"); });
+    es.addEventListener("error", function () {
+      if (es.readyState === EventSource.CLOSED) {
+        // 서버가 연결을 거절함(로그인 만료 등). 세션을 확인하고 다시 붙는다.
+        setLive("closed");
+        api("/api/session").then(function (s) {
+          if (!s.authenticated) goLogin();
+          else setTimeout(connectStream, 3000);
+        }).catch(function () { setTimeout(connectStream, 3000); });
+      } else {
+        setLive("connecting");
+      }
+    });
+  }
+
+  function loadItems() {
+    if (MOCK) return;
+    api("/api/ops/items").then(function (data) {
+      syncItems(data.items);
+      setUnits(data.connected_units);
+    }).catch(function (e) {
+      if (e.message !== "UNAUTHORIZED") toast("수신 목록을 불러오지 못했습니다: " + e.message, true);
+    });
+  }
+
+  function loadDistricts() {
+    if (MOCK) return Promise.resolve();
+    return api("/api/districts").then(function (data) {
+      if (Array.isArray(data.districts) && data.districts.length) districts = data.districts;
+    }).catch(function () { /* 내장 목록 사용 */ });
+  }
+
+  function fillDistrictSelect() {
+    var sel = $("district");
+    sel.textContent = "";
+    districts.forEach(function (d) { sel.appendChild(el("option", { value: d.code }, d.name)); });
+    sel.value = DEFAULT_DISTRICT;
+  }
+
+  /* ---------------- 촬영 링크 발송 ---------------- */
+  function showLink(data) {
+    var url = location.origin + data.upload_path;
+    $("openCaller").href = url;
+    $("linkUrl").textContent = url;
+    var info = (data.district_name || districtName(data.district_code)) + " · " +
+      (data.ttl_minutes || 30) + "분 유효(" + fmtTime(data.expires_at) + "까지) · 번호 미저장";
+    if (MOCK) info += " · mock: 신고자 화면은 병합 후 열림";
+    $("linkInfo").textContent = info;
+    $("linkResult").hidden = false;
+  }
+
+  $("createLinkBtn").addEventListener("click", function () {
+    var btn = this;
+    var phoneEl = $("phone");
+    var phone = phoneEl.value.trim();
+    if (phone && !/^[0-9+\-\s]{9,20}$/.test(phone)) {
+      toast("번호 형식을 확인해 주세요. (예: 010-0000-0000)", true);
+      return;
+    }
+    var body = { district_code: $("district").value };
+    if (phone) body.caller_phone = phone;
+    btn.disabled = true;
+    var req = MOCK ? Promise.resolve(mockCreateLink(body)) : api("/api/links", { method: "POST", body: body });
+    req.then(function (data) {
+      phoneEl.value = ""; // 번호는 화면에도 남기지 않는다
+      showLink(data);
+      toast("촬영 링크를 만들었습니다. (SMS 발송 시뮬레이션)");
+    }).catch(function (e) {
+      if (e.message !== "UNAUTHORIZED") toast("링크 생성 실패: " + e.message, true);
+    }).then(function () { btn.disabled = false; });
+  });
+
+  $("copyLinkBtn").addEventListener("click", function () {
+    var btn = this;
+    copyText($("linkUrl").textContent).then(function () {
+      btn.textContent = "복사됨 ✓";
+      setTimeout(function () { btn.textContent = "링크 복사"; }, 1500);
+    }).catch(function () { toast("복사하지 못했습니다. 주소를 직접 선택해 복사해 주세요.", true); });
+  });
+
+  /* ---------------- 삭제 · 만료 · 로그아웃 ---------------- */
+  function deleteItem(item, btn) {
+    btn.disabled = true;
+    if (MOCK) {
+      mockEmit("item_deleted", { item_id: item.item_id, district_code: item.district_code, reason: "manual_delete" });
+      return;
+    }
+    api("/api/ops/items/" + encodeURIComponent(item.item_id), { method: "DELETE" }).then(function () {
+      if (cards.has(item.item_id)) {
+        removeItem(item.item_id);
+        toast("상황실 조치로 1건 삭제");
+      }
+    }).catch(function (e) {
+      btn.disabled = false;
+      if (e.message !== "UNAUTHORIZED") toast("삭제 실패: " + e.message, true);
+    });
+  }
+
+  $("expireBtn").addEventListener("click", function () {
+    var btn = this;
+    if (MOCK) {
+      mockEmit("all_expired", { purged_count: cards.size, reason: "demo_expire_24h" });
+      return;
+    }
+    btn.disabled = true;
+    api("/api/ops/demo-expire", { method: "POST", body: {} }).then(function (data) {
+      if (cards.size) {
+        clearAll();
+        toast("24시간 만료 처리: " + (data.purged_count || 0) + "건 자동 삭제");
+      }
+    }).catch(function (e) {
+      if (e.message !== "UNAUTHORIZED") toast("만료 실행 실패: " + e.message, true);
+    }).then(function () { btn.disabled = false; });
+  });
+
+  $("logoutBtn").addEventListener("click", function () {
+    if (MOCK) { goLogin(); return; }
+    fetch("/api/logout", { method: "POST", credentials: "same-origin" })
+      .catch(function () { /* 무시 */ })
+      .then(function () { if (es) es.close(); goLogin(); });
+  });
+
+  /* ---------------- 미리보기(mock) ---------------- */
+  var MOCK_TRIAGE = [
+    { is_relevant: true, one_line_summary: "2층 창문 화염·검은 연기 분출, 주변 요구조자 2명 식별", visible_casualties: 2, secondary_hazards: ["외벽 낙하물 위험", "인접 상가 연소 확대"], dispatch_note: "구급차 추가 확인 및 접근 주의" },
+    { is_relevant: true, one_line_summary: "1층 출입구 쪽 짙은 연기 확산, 대피 인원 다수 확인", visible_casualties: 0, secondary_hazards: ["유독가스 확산"], dispatch_note: "호흡보호구 착용 후 진입" },
+    { is_relevant: true, one_line_summary: "옥상 부근 불길 확대, 건물 뒤편 주차 차량으로 번질 우려", visible_casualties: 1, secondary_hazards: ["차량 연료 폭발 위험", "전선 단락"], dispatch_note: "후면 진입로 확보 필요" },
+    { is_relevant: true, one_line_summary: "3층 베란다 화염, 창가에서 구조 요청하는 사람 1명", visible_casualties: 1, secondary_hazards: ["유리 파편 낙하"], dispatch_note: "고가사다리차 배치 검토" }
+  ];
+  var mockSeq = 0;
+  var bus = MOCK && "BroadcastChannel" in window ? new BroadcastChannel("fp119-mock") : null;
+
+  function mockEmit(name, data) {
+    handleEvent(name, data);
+    if (bus) bus.postMessage({ name: name, data: data });
+  }
+
+  function isoKST(ms) {
+    return new Date(ms + 9 * 3600e3).toISOString().replace(/\.\d{3}Z$/, "+09:00");
+  }
+
+  function newItemId(ms) {
+    var ymd = isoKST(ms).slice(0, 10).replace(/-/g, "");
+    var hex = "";
+    for (var i = 0; i < 8; i++) hex += Math.floor(Math.random() * 16).toString(16);
+    return "m_" + ymd + "_" + hex;
+  }
+
+  // 외부 파일 없이 캔버스로 샘플 현장사진을 그린다.
+  function mockPhoto(n) {
+    var c = document.createElement("canvas");
+    c.width = 640; c.height = 480;
+    var g = c.getContext("2d");
+    var sky = g.createLinearGradient(0, 0, 0, 480);
+    sky.addColorStop(0, "#2a2f3a"); sky.addColorStop(1, "#11141b");
+    g.fillStyle = sky; g.fillRect(0, 0, 640, 480);
+    for (var i = 0; i < 6; i++) {
+      g.fillStyle = "rgba(95,95,100,0.33)";
+      g.beginPath(); g.arc(210 + i * 42 + (n * 23) % 50, 150 - i * 16, 60 + i * 9, 0, Math.PI * 2); g.fill();
+    }
+    g.fillStyle = "#3b4252"; g.fillRect(120, 200, 400, 280);
+    var fires = [[1, 0], [2, 0], [1, 1], [0, 1], [3, 0], [2, 2]];
+    for (var r = 0; r < 3; r++) {
+      for (var col = 0; col < 4; col++) {
+        g.fillStyle = "#232834"; g.fillRect(150 + col * 95, 230 + r * 80, 60, 50);
+      }
+    }
+    for (var f = 0; f < 3; f++) {
+      var w = fires[(n + f) % fires.length];
+      var x = 180 + w[0] * 95, y = 255 + w[1] * 80;
+      var rg = g.createRadialGradient(x, y, 4, x, y, 75);
+      rg.addColorStop(0, "rgba(255,240,180,1)");
+      rg.addColorStop(0.35, "rgba(255,140,30,0.95)");
+      rg.addColorStop(1, "rgba(200,40,0,0)");
+      g.fillStyle = rg; g.fillRect(x - 75, y - 90, 150, 150);
+    }
+    g.fillStyle = "rgba(0,0,0,0.55)"; g.fillRect(0, 432, 640, 48);
+    g.fillStyle = "#fff"; g.font = "bold 20px sans-serif";
+    g.fillText("미리보기 샘플 현장사진 #" + n, 16, 463);
+    return c.toDataURL("image/jpeg", 0.82);
+  }
+
+  function makeMockItem(code, over, ms) {
+    ms = ms || Date.now();
+    var n = ++mockSeq;
+    var photo = over && over.media_url ? null : mockPhoto(n);
+    var item = {
+      item_id: newItemId(ms),
+      district_code: code,
+      district_name: districtName(code),
+      media_kind: "photo",
+      mime_type: "image/jpeg",
+      original_name: "sample_fire_" + n + ".jpg",
+      size_bytes: photo ? Math.round(photo.length * 0.75) : 0,
+      duration_sec: null,
+      play_cap_sec: 30,
+      trimmed_to_30s: false,
+      media_url: photo,
+      created_at: isoKST(ms),
+      expires_at: isoKST(ms + 24 * 3600e3),
+      status: "active",
+      triage: JSON.parse(JSON.stringify(MOCK_TRIAGE[(n - 1) % MOCK_TRIAGE.length]))
+    };
+    return Object.assign(item, over || {});
+  }
+
+  // 처음 열 때 보여 줄 더미 2건(지휘차 mock 창과 같은 id 를 쓴다).
+  function mockInitialItems() {
+    var now = Date.now();
+    var a = makeMockItem("jongno", null, now - 120000);
+    a.item_id = "m_mock_0001";
+    var b = makeMockItem("jongno", null, now - 60000);
+    b.item_id = "m_mock_0002";
+    return [a, b];
+  }
+
+  function mockCreateLink(body) {
+    var token = "ut_mock_" + Math.random().toString(36).slice(2, 10);
+    return {
+      ok: true, token: token, district_code: body.district_code, district_name: districtName(body.district_code),
+      upload_path: "/u/" + token, expires_at: isoKST(Date.now() + 30 * 60000), ttl_minutes: 30
+    };
+  }
+
+  function probeDuration(url) {
+    return new Promise(function (resolve) {
+      var v = document.createElement("video");
+      var done = false;
+      var finish = function (x) { if (!done) { done = true; resolve(x); } };
+      v.preload = "metadata";
+      v.onloadedmetadata = function () { finish(isFinite(v.duration) ? Math.round(v.duration * 10) / 10 : null); };
+      v.onerror = function () { finish(null); };
+      setTimeout(function () { finish(null); }, 3000);
+      v.src = url;
+    });
+  }
+
+  function setupMock() {
+    $("mockBar").hidden = false;
+    setLive("mock");
+    setUnits(["jongno"]);
+    syncItems(mockInitialItems());
+    refreshCounts(EMPTY_INITIAL);
+
+    if (bus) {
+      bus.onmessage = function (ev) {
+        if (ev.data && ev.data.name) handleEvent(ev.data.name, ev.data.data);
+      };
+    }
+
+    $("mockArrive").addEventListener("click", function () {
+      mockEmit("item_added", { item: makeMockItem($("district").value) });
+    });
+    $("mockExpire").addEventListener("click", function () {
+      mockEmit("all_expired", { purged_count: cards.size, reason: "demo_expire_24h" });
+    });
+    $("mockFile").addEventListener("change", function () {
+      var input = this;
+      var file = input.files && input.files[0];
+      input.value = "";
+      if (!file) return;
+      var isVideo = /^video\//.test(file.type);
+      if (!isVideo && !/^image\//.test(file.type)) {
+        toast("사진 또는 동영상 파일만 고를 수 있습니다.", true);
+        return;
+      }
+      var url = URL.createObjectURL(file);
+      (isVideo ? probeDuration(url) : Promise.resolve(null)).then(function (dur) {
+        mockEmit("item_added", {
+          item: makeMockItem($("district").value, {
+            media_kind: isVideo ? "video" : "photo",
+            mime_type: file.type,
+            original_name: file.name,
+            size_bytes: file.size,
+            duration_sec: dur,
+            media_url: url
+          })
+        });
+      });
+    });
+  }
+
+  /* ---------------- 시작 ---------------- */
+  loadDistricts().then(function () {
+    fillDistrictSelect();
+    refreshCounts(EMPTY_INITIAL);
+    if (MOCK) {
+      setupMock();
+    } else {
+      loadItems();
+      connectStream();
+    }
+  });
+})();
+</script>
+</body>
+</html>
