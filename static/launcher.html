@@ -6,6 +6,14 @@
 <title>현장사진 바로전송 — 시연 런처</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="/static/styles.css">
+<style>
+  /* 런처 전용: 카드 3장(창 C · 창 B · 창 A) */
+  .launch-grid { grid-template-columns: repeat(3, 1fr); }
+  .btn-caller { background: #e1121b; border-color: #e1121b; color: #fff; }
+  .btn-caller:hover { background: #b80c13; border-color: #b80c13; }
+  .launch-err { margin: 0; font-size: 13.5px; color: var(--danger); }
+  @media (max-width: 760px) { .launch-grid { grid-template-columns: 1fr; } }
+</style>
 </head>
 <body>
 
@@ -28,7 +36,7 @@
     <div class="panel launch-card">
       <span class="who">창 C · 상황실 PC</span>
       <h3>상황실 화면</h3>
-      <p class="muted" style="margin:0">신고자에게 촬영 링크를 보내고, 도착한 현장자료와 AI 요약을 실시간으로 봅니다.</p>
+      <p class="muted" style="margin:0">들어온 현장사진과 AI 요약을 실시간으로 봅니다.</p>
       <button class="btn btn-primary btn-lg" id="openOps" type="button">창 C: 상황실 화면 열기 (/ops)</button>
     </div>
     <div class="panel launch-card">
@@ -37,6 +45,13 @@
       <p class="muted" style="margin:0">관할 자치구 자료가 도착하면 웹 알림과 화면 배너로 바로 알려 줍니다.</p>
       <button class="btn btn-ok btn-lg" id="openUnit" type="button">창 B: 지휘차 공용폰 화면 열기 (/unit)</button>
     </div>
+    <div class="panel launch-card">
+      <span class="who">창 A · 신고자 휴대폰</span>
+      <h3>신고자 화면</h3>
+      <p class="muted" style="margin:0">위치확인 문자로 받은 링크를 연 것과 같습니다. 종로구로 접수됩니다.</p>
+      <button class="btn btn-caller btn-lg" id="openCaller" type="button">창 A: 신고자 화면 열기</button>
+      <p class="launch-err" id="callerErr" hidden></p>
+    </div>
   </section>
 
   <section class="panel">
@@ -44,8 +59,8 @@
     <ol class="steps">
       <li><div><b>창 C·창 B 열고 로그인</b><br>위 버튼 두 개로 상황실과 지휘차 화면을 나란히 띄우고, 둘 다 <code>admin</code> / <code>119119</code> 로 로그인합니다.</div></li>
       <li><div><b>창 B에서 관할 선택 → 웹 알림 켜기</b><br>지휘차 화면에서 <code>종로구</code>를 고르고 <b>[웹 알림 켜기]</b>를 눌러 브라우저 알림을 허용합니다.</div></li>
-      <li><div><b>창 C에서 촬영 링크 생성 → 창 A에서 전송</b><br>상황실에서 <code>종로구</code> 촬영 링크를 만들고 <b>[창 A: 신고자 촬영 링크 열기]</b>를 누른 뒤, 샘플 사진을 골라 <b>[119로 바로 보내기]</b>를 누릅니다.</div></li>
-      <li><div><b>도착 확인 → 24시간 만료 시연</b><br>창 B의 도착 알림·AI 요약·미리보기와 창 C의 실시간 카드를 확인한 뒤, 창 C의 <b>[시연용: 24h 만료(자동 삭제) 즉시 실행]</b>으로 자동 삭제까지 보여 줍니다.</div></li>
+      <li><div><b>창 A 열고 사진 전송</b><br>위 <b>[창 A: 신고자 화면 열기]</b>를 누르면 위치확인 문자 링크와 같은 신고자 화면이 열립니다. <b>[미리 찍어놓은 사진 전송하기]</b>로 샘플 사진을 고르고 <b>[119로 전송]</b>을 누릅니다.</div></li>
+      <li><div><b>도착 확인 → 24시간 만료 시연</b><br>창 B의 도착 알림·AI 요약·미리보기와 창 C의 실시간 카드를 확인한 뒤, 창 C의 <b>[24시간 만료 실행]</b>으로 자동 삭제까지 보여 줍니다.</div></li>
     </ol>
   </section>
 
@@ -96,6 +111,37 @@
   });
   document.getElementById("openUnit").addEventListener("click", function () {
     openWindow(ROUTES.unit, "fp119_unit", "width=460,height=880");
+  });
+
+  // 창 A: 실제 서비스에서는 위치확인 문자에 실려 가는 링크. 시연에서는 기존 /api/links 로 종로구 링크를 만들어 연다.
+  var callerBtn = document.getElementById("openCaller");
+  var callerErr = document.getElementById("callerErr");
+  function callerFail(msg) { callerErr.textContent = msg; callerErr.hidden = false; }
+  callerBtn.addEventListener("click", function () {
+    callerErr.hidden = true;
+    if (MOCK) { openWindow("/static/caller.html?mock=1", "fp119_caller", "width=430,height=900"); return; }
+    // 팝업 차단을 피하려고 클릭하자마자 빈 창을 열고, 링크가 만들어지면 주소를 넣는다.
+    var w = window.open("", "fp119_caller", "width=430,height=900");
+    callerBtn.disabled = true;
+    fetch("/api/links", {
+      method: "POST", credentials: "same-origin",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ district_code: "jongno" })
+    }).then(function (r) {
+      return r.json().catch(function () { return null; }).then(function (d) { return { status: r.status, data: d }; });
+    }).then(function (res) {
+      if (res.status === 201 && res.data && res.data.ok) {
+        if (w) { w.location.href = res.data.upload_path; try { w.focus(); } catch (e) { /* 무시 */ } }
+        else location.href = res.data.upload_path;
+        return;
+      }
+      if (w) w.close();
+      if (res.status === 401) callerFail("상황실(창 C)에 먼저 로그인해 주세요.");
+      else callerFail((res.data && res.data.message) || "신고자 화면을 열지 못했습니다.");
+    }).catch(function () {
+      if (w) w.close();
+      callerFail("서버에 연결하지 못했습니다.");
+    }).then(function () { callerBtn.disabled = false; });
   });
 })();
 </script>
