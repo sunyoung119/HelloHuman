@@ -1,0 +1,15 @@
+{
+  "port": 8000,
+  "admin_user": "admin",
+  "admin_pass": "119119",
+  "session_cookie_name": "fp119_session",
+  "session_cookie_days": 30,
+  "enforce_ops_ip_whitelist": true,
+  "allowed_ops_ips": ["127.0.0.1", "::1"],
+  "upload_token_ttl_minutes": 30,
+  "media_retention_hours": 24,
+  "single_upload_max_mb": 30,
+  "video_max_seconds": 30,
+  "district_cutoff_max_items": 5,
+  "district_cutoff_max_mb": 50
+}
